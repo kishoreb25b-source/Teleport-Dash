@@ -112,4 +112,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 13:** Add Teleport Energy management (consumption, regeneration, and live HUD energy bar + percentage). ✅
 - **Phase 14:** Create Spikes, timed Lasers, and Shock Traps with hazard collision, Shield damage (`3/3`), and invulnerability frames. ✅
 - **Phase 15:** Create Void Drone (patrol) and Phase Turret (ranged orb attack) enemies with collision and Shield damage. ✅
-- **Phase 16+:** Add collectibles (Energy Shards), Exit Portal win condition, and all 5 levels.
+- **Phase 16:** Add Player Health (`3/3`), Lives (`3`), Checkpoints, damage respawn, and HUD health indicator. ✅
+- **Phase 17+:** Add collectibles (Energy Shards), Exit Portal win condition, and all 5 levels.

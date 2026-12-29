@@ -41,7 +41,11 @@ const player = {
   energyRegenRate: 20,
   hp: 3,
   maxHp: 3,
+  lives: 3,
+  maxLives: 3,
   invulnTimer: 0,
+  spawnX: 120,
+  spawnY: 378,
 };
 
 const mouse = {
@@ -101,6 +105,10 @@ const ENEMIES = [
 ];
 
 let projectiles = [];
+
+const CHECKPOINTS = [
+  { x: 460, y: 300, w: 18, h: 40, activated: false },
+];
 
 let audioCtx = null;
 
@@ -162,9 +170,21 @@ function updateSfxButton() {
   sfxToggleBtn.classList.toggle("off", !state.sfxEnabled);
 }
 
-function resetPlayer() {
-  player.x = 120;
-  player.y = 378;
+function updateHealthHud() {
+  if (hudHp) {
+    hudHp.textContent = `HP: ${player.hp}/${player.maxHp} | Lives: ${player.lives}`;
+  }
+}
+
+function resetPlayer(fullReset = false) {
+  if (fullReset) {
+    player.spawnX = 120;
+    player.spawnY = 378;
+    player.lives = player.maxLives;
+    CHECKPOINTS.forEach((cp) => (cp.activated = false));
+  }
+  player.x = player.spawnX;
+  player.y = player.spawnY;
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
@@ -179,24 +199,29 @@ function resetPlayer() {
   projectiles = [];
   if (hudBlinkFill) hudBlinkFill.style.width = "100%";
   if (hudEnergyText) hudEnergyText.textContent = "100%";
-  if (hudHp) hudHp.textContent = `Shield: ${player.hp}/${player.maxHp}`;
+  updateHealthHud();
 }
 
 function damagePlayer(amount = 1) {
   if (player.invulnTimer > 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 1.0;
-  if (hudHp) hudHp.textContent = `Shield: ${player.hp}/${player.maxHp}`;
+  updateHealthHud();
   playClickSfx();
   if (player.hp <= 0) {
-    resetPlayer();
+    player.lives -= 1;
+    if (player.lives > 0) {
+      resetPlayer(false); // Respawn at checkpoint
+    } else {
+      resetPlayer(true); // Out of lives: full sector reset
+    }
   }
 }
 
 function startLevel(levelId) {
   state.currentLevel = levelId;
   state.elapsedTime = 0;
-  resetPlayer();
+  resetPlayer(true);
   const lvl = LEVELS.find((l) => l.id === levelId);
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
   hudPlayer.textContent = `Runner: ${state.playerName}`;
@@ -351,7 +376,20 @@ function drawObstacles() {
   });
 }
 
+function drawCheckpoints() {
+  CHECKPOINTS.forEach((cp) => {
+    ctx.fillStyle = cp.activated ? "#00ffaa" : "#8fa3c7";
+    ctx.fillRect(cp.x + 7, cp.y + 12, 4, cp.h - 12);
+    ctx.beginPath();
+    ctx.arc(cp.x + 9, cp.y + 10, 8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
 function drawPlayer() {
+  if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+    return; // Flash during invulnerability
+  }
   const px = player.x;
   const py = player.y + player.bobOffset;
   const w = player.width;
@@ -533,6 +571,16 @@ function update(dt) {
     resetPlayer();
   }
 
+  // Checkpoint activation
+  for (const cp of CHECKPOINTS) {
+    if (!cp.activated && rectsOverlap(player, cp)) {
+      cp.activated = true;
+      player.spawnX = cp.x;
+      player.spawnY = cp.y - 4;
+      playClickSfx();
+    }
+  }
+
   // Update enemies (patrol & turret attack) & projectiles
   for (const e of ENEMIES) {
     if (e.type === "drone") {
@@ -684,6 +732,7 @@ function render(lvl, time) {
   drawBackground();
   drawPlatforms();
   drawObstacles();
+  drawCheckpoints();
   drawEnemies();
   drawTeleportPreview();
   drawPlayer();
