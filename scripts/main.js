@@ -11,8 +11,26 @@ const state = {
   unlockedLevel: Number(localStorage.getItem("td_unlockedLevel")) || 1,
   sfxEnabled: localStorage.getItem("td_sfx") !== "false",
   currentLevel: 1,
+  elapsedTime: 0,
   inGame: false,
   rafId: null,
+};
+
+const player = {
+  x: 120,
+  y: 378,
+  width: 28,
+  height: 42,
+  vx: 0,
+  vy: 0,
+  speed: 260,
+  jumpForce: -460,
+  gravity: 1200,
+  onGround: true,
+  facing: 1,
+  animTimer: 0,
+  bobOffset: 0,
+  thrusterGlow: 0.8,
 };
 
 const screens = {
@@ -94,9 +112,21 @@ function updateSfxButton() {
   sfxToggleBtn.classList.toggle("off", !state.sfxEnabled);
 }
 
+function resetPlayer() {
+  player.x = 120;
+  player.y = 378;
+  player.vx = 0;
+  player.vy = 0;
+  player.onGround = true;
+  player.facing = 1;
+  player.animTimer = 0;
+  player.bobOffset = 0;
+}
+
 function startLevel(levelId) {
   state.currentLevel = levelId;
   state.elapsedTime = 0;
+  resetPlayer();
   const lvl = LEVELS.find((l) => l.id === levelId);
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
   hudPlayer.textContent = `Runner: ${state.playerName}`;
@@ -148,18 +178,51 @@ function drawPlatforms() {
   });
 }
 
-function drawPlayer(time) {
-  const bob = Math.sin(time * 0.005) * 3;
-  const px = 140;
-  const py = 384 + bob;
+function drawPlayer() {
+  const px = player.x;
+  const py = player.y + player.bobOffset;
+  const w = player.width;
+  const h = player.height;
 
-  // Body
+  ctx.save();
+
+  // Jetpack & thruster flame
+  ctx.fillStyle = "#2b3e6b";
+  ctx.fillRect(px - 6, py + 14, 7, 16);
+  ctx.fillStyle = `rgba(0, 229, 255, ${player.thrusterGlow})`;
+  ctx.beginPath();
+  ctx.moveTo(px - 5, py + 30);
+  ctx.lineTo(px + 1, py + 30);
+  ctx.lineTo(px - 2, py + 37 + player.thrusterGlow * 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Space-suit torso
+  ctx.fillStyle = "#e6edf7";
+  ctx.fillRect(px + 2, py + 14, w - 4, 18);
+
+  // Chest core light
   ctx.fillStyle = "#00e5ff";
-  ctx.fillRect(px, py, 26, 36);
+  ctx.fillRect(px + 10, py + 19, 8, 6);
 
-  // Visor
-  ctx.fillStyle = "#ff2e93";
-  ctx.fillRect(px + 14, py + 8, 10, 6);
+  // Boots / legs
+  ctx.fillStyle = "#8fa3c7";
+  ctx.fillRect(px + 4, py + 32, 8, 10);
+  ctx.fillRect(px + 16, py + 32, 8, 10);
+
+  // Astronaut helmet
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(px + w / 2, py + 9, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Helmet visor
+  ctx.fillStyle = "#091833";
+  ctx.fillRect(px + 10, py + 4, 14, 9);
+  ctx.fillStyle = "#00e5ff";
+  ctx.fillRect(px + 12, py + 5, 10, 3);
+
+  ctx.restore();
 }
 
 function drawPortal(time) {
@@ -184,13 +247,17 @@ function drawPortal(time) {
 function update(dt) {
   state.elapsedTime += dt;
   hudTimer.textContent = `${state.elapsedTime.toFixed(1)}s`;
+
+  player.animTimer += dt;
+  player.bobOffset = Math.sin(player.animTimer * 4) * 2.5;
+  player.thrusterGlow = 0.6 + Math.sin(player.animTimer * 16) * 0.35;
 }
 
 function render(lvl, time) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground();
   drawPlatforms();
-  drawPlayer(time);
+  drawPlayer();
   drawPortal(time);
 
   ctx.fillStyle = "#e6edf7";
