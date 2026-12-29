@@ -33,8 +33,15 @@ const player = {
   thrusterGlow: 0.8,
   standingPlatform: null,
   teleportRange: 180,
-  teleportCooldown: 1.2,
+  teleportCooldown: 0.35,
   teleportTimer: 0,
+  energy: 100,
+  maxEnergy: 100,
+  teleportCost: 35,
+  energyRegenRate: 20,
+  hp: 3,
+  maxHp: 3,
+  invulnTimer: 0,
 };
 
 const mouse = {
@@ -62,6 +69,8 @@ const hudLevel = document.getElementById("hud-level");
 const hudTimer = document.getElementById("hud-timer");
 const hudPlayer = document.getElementById("hud-player");
 const hudBlinkFill = document.getElementById("hud-blink-fill");
+const hudEnergyText = document.getElementById("hud-energy-text");
+const hudHp = document.getElementById("hud-hp");
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -82,6 +91,8 @@ const PLATFORMS = [
 const OBSTACLES = [
   { x: 250, y: 440, w: 36, h: 40, type: "block" },
   { x: 520, y: 462, w: 54, h: 18, type: "spike" },
+  { x: 400, y: 360, w: 10, h: 120, type: "laser", cycle: 2.4, activeDuration: 1.4, timer: 0, active: true },
+  { x: 640, y: 472, w: 48, h: 8, type: "trap" },
 ];
 
 let audioCtx = null;
@@ -154,8 +165,24 @@ function resetPlayer() {
   player.animTimer = 0;
   player.bobOffset = 0;
   player.teleportTimer = 0;
+  player.energy = player.maxEnergy;
+  player.hp = player.maxHp;
+  player.invulnTimer = 0;
   teleportTrail = null;
   if (hudBlinkFill) hudBlinkFill.style.width = "100%";
+  if (hudEnergyText) hudEnergyText.textContent = "100%";
+  if (hudHp) hudHp.textContent = `Shield: ${player.hp}/${player.maxHp}`;
+}
+
+function damagePlayer(amount = 1) {
+  if (player.invulnTimer > 0) return;
+  player.hp = Math.max(0, player.hp - amount);
+  player.invulnTimer = 1.0;
+  if (hudHp) hudHp.textContent = `Shield: ${player.hp}/${player.maxHp}`;
+  playClickSfx();
+  if (player.hp <= 0) {
+    resetPlayer();
+  }
 }
 
 function startLevel(levelId) {
@@ -229,7 +256,7 @@ function getTeleportTarget() {
 }
 
 function tryTeleport() {
-  if (!state.inGame || player.teleportTimer > 0) return;
+  if (!state.inGame || player.teleportTimer > 0 || player.energy < player.teleportCost) return;
   const target = getTeleportTarget();
   if (!target.valid) return;
 
@@ -244,6 +271,7 @@ function tryTeleport() {
   player.x = target.x;
   player.y = target.y;
   player.vy = 0;
+  player.energy = Math.max(0, player.energy - player.teleportCost);
   player.teleportTimer = player.teleportCooldown;
   playClickSfx();
 }
@@ -287,6 +315,30 @@ function drawObstacles() {
         ctx.closePath();
         ctx.fill();
       }
+    } else if (obs.type === "laser") {
+      // Emitter caps
+      ctx.fillStyle = "#3a4c7a";
+      ctx.fillRect(obs.x - 3, obs.y - 6, obs.w + 6, 6);
+      ctx.fillRect(obs.x - 3, obs.y + obs.h, obs.w + 6, 6);
+      if (obs.active) {
+        ctx.fillStyle = "rgba(255, 46, 147, 0.85)";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(obs.x + 3, obs.y, obs.w - 6, obs.h);
+      } else {
+        ctx.strokeStyle = "rgba(255, 46, 147, 0.25)";
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(obs.x + obs.w / 2, obs.y);
+        ctx.lineTo(obs.x + obs.w / 2, obs.y + obs.h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    } else if (obs.type === "trap") {
+      ctx.fillStyle = "#ffb800";
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.fillStyle = "#ff3b5c";
+      ctx.fillRect(obs.x + 6, obs.y + 2, obs.w - 12, 3);
     }
   });
 }
@@ -437,11 +489,26 @@ function update(dt) {
     }
   }
 
-  // Hazard spike collision
+  // Update timed lasers & invulnerability
+  if (player.invulnTimer > 0) {
+    player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+  }
   for (const obs of OBSTACLES) {
-    if (obs.type === "spike" && rectsOverlap(player, obs)) {
-      resetPlayer();
-      return;
+    if (obs.type === "laser") {
+      obs.timer = (obs.timer + dt) % obs.cycle;
+      obs.active = obs.timer < obs.activeDuration;
+    }
+  }
+
+  // Hazard collision (spikes, active lasers, shock traps)
+  for (const obs of OBSTACLES) {
+    const isHazard =
+      obs.type === "spike" ||
+      obs.type === "trap" ||
+      (obs.type === "laser" && obs.active);
+    if (isHazard && rectsOverlap(player, obs)) {
+      damagePlayer(1);
+      break;
     }
   }
 
@@ -458,12 +525,16 @@ function update(dt) {
     resetPlayer();
   }
 
-  // Teleport cooldown & trail fade
+  // Teleport cooldown, energy regeneration & HUD update
   if (player.teleportTimer > 0) {
     player.teleportTimer = Math.max(0, player.teleportTimer - dt);
   }
-  const chargePct = ((player.teleportCooldown - player.teleportTimer) / player.teleportCooldown) * 100;
-  if (hudBlinkFill) hudBlinkFill.style.width = `${chargePct}%`;
+  if (player.energy < player.maxEnergy) {
+    player.energy = Math.min(player.maxEnergy, player.energy + player.energyRegenRate * dt);
+  }
+  const energyPct = Math.round((player.energy / player.maxEnergy) * 100);
+  if (hudBlinkFill) hudBlinkFill.style.width = `${energyPct}%`;
+  if (hudEnergyText) hudEnergyText.textContent = `${energyPct}%`;
 
   if (teleportTrail) {
     teleportTrail.alpha -= dt * 3;

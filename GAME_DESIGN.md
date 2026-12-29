@@ -109,4 +109,6 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 10:** Create static (cyan) and moving (magenta) platforms with collision detection and player carry-along. ✅
 - **Phase 11:** Implement full AABB collision resolution (X/Y axis) for platforms and solid obstacles, plus spike hazards, preventing unwanted overlap. ✅
 - **Phase 12:** Build Teleport Dash (Phase-Blink) mechanic with range ring, ghost preview, obstacle/border validation, cooldown bar, and glowing trail. ✅
-- **Phase 13+:** Add collectibles (Energy Shards), Exit Portal win condition, and all 5 levels.
+- **Phase 13:** Add Teleport Energy management (consumption, regeneration, and live HUD energy bar + percentage). ✅
+- **Phase 14:** Create Spikes, timed Lasers, and Shock Traps with hazard collision, Shield damage (`3/3`), and invulnerability frames. ✅
+- **Phase 15+:** Add collectibles (Energy Shards), Exit Portal win condition, and all 5 levels.
