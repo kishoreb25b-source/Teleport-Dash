@@ -1088,6 +1088,11 @@ document.getElementById("btn-settings").addEventListener("click", () => {
   showScreen("settings");
 });
 
+document.getElementById("btn-change-name").addEventListener("click", () => {
+  playClickSfx();
+  showScreen("start");
+});
+
 document.getElementById("btn-levels-back").addEventListener("click", () => {
   playClickSfx();
   showScreen("menu");

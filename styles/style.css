@@ -427,3 +427,24 @@ body::after {
   user-select: none;
   touch-action: manipulation;
 }
+
+.menu-instructions {
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: rgba(8, 13, 28, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.menu-instructions h3 {
+  color: var(--accent);
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.menu-instructions strong {
+  color: var(--text);
+}
