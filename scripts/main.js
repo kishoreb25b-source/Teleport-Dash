@@ -52,6 +52,18 @@ const hudPlayer = document.getElementById("hud-player");
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
+const input = {
+  left: false,
+  right: false,
+  jump: false,
+};
+
+const PLATFORMS = [
+  { x: 60, y: 420, w: 320, h: 22 },
+  { x: 460, y: 360, w: 200, h: 20 },
+  { x: 700, y: 300, w: 150, h: 20 },
+];
+
 let audioCtx = null;
 
 function playClickSfx() {
@@ -164,13 +176,7 @@ function drawBackground() {
 }
 
 function drawPlatforms() {
-  const platforms = [
-    { x: 60, y: 420, w: 320, h: 22 },
-    { x: 460, y: 360, w: 200, h: 20 },
-    { x: 700, y: 300, w: 150, h: 20 },
-  ];
-
-  platforms.forEach((p) => {
+  PLATFORMS.forEach((p) => {
     ctx.fillStyle = "#162447";
     ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.fillStyle = "#00e5ff";
@@ -248,8 +254,60 @@ function update(dt) {
   state.elapsedTime += dt;
   hudTimer.textContent = `${state.elapsedTime.toFixed(1)}s`;
 
+  // Horizontal movement
+  player.vx = 0;
+  if (input.left) {
+    player.vx = -player.speed;
+    player.facing = -1;
+  }
+  if (input.right) {
+    player.vx = player.speed;
+    player.facing = 1;
+  }
+
+  // Jump
+  if (input.jump && player.onGround) {
+    player.vy = player.jumpForce;
+    player.onGround = false;
+    playClickSfx();
+  }
+
+  // Gravity & position update
+  player.vy += player.gravity * dt;
+  player.x += player.vx * dt;
+  const prevBottom = player.y + player.height;
+  player.y += player.vy * dt;
+
+  // Platform landing collision
+  player.onGround = false;
+  for (const p of PLATFORMS) {
+    const withinX = player.x + player.width > p.x && player.x < p.x + p.w;
+    const fallingOnto =
+      player.vy >= 0 && prevBottom <= p.y + 6 && player.y + player.height >= p.y;
+    if (withinX && fallingOnto) {
+      player.y = p.y - player.height;
+      player.vy = 0;
+      player.onGround = true;
+      break;
+    }
+  }
+
+  // Prevent moving outside canvas borders
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.width > canvas.width) {
+    player.x = canvas.width - player.width;
+  }
+  if (player.y < 0) {
+    player.y = 0;
+    player.vy = 0;
+  }
+  if (player.y > canvas.height) {
+    resetPlayer();
+  }
+
+  // Animation
   player.animTimer += dt;
-  player.bobOffset = Math.sin(player.animTimer * 4) * 2.5;
+  player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
   player.thrusterGlow = 0.6 + Math.sin(player.animTimer * 16) * 0.35;
 }
 
@@ -338,6 +396,40 @@ sfxToggleBtn.addEventListener("click", () => {
   updateSfxButton();
   playClickSfx();
 });
+
+// Keyboard controls
+window.addEventListener("keydown", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = true;
+  if (e.code === "ArrowRight" || e.code === "KeyD") input.right = true;
+  if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+    if (state.inGame) e.preventDefault();
+    input.jump = true;
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = false;
+  if (e.code === "ArrowRight" || e.code === "KeyD") input.right = false;
+  if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") input.jump = false;
+});
+
+// Mobile / Touch controls
+function bindTouchControl(btnId, key) {
+  const btn = document.getElementById(btnId);
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    input[key] = true;
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((evt) => {
+    btn.addEventListener(evt, () => {
+      input[key] = false;
+    });
+  });
+}
+
+bindTouchControl("btn-touch-left", "left");
+bindTouchControl("btn-touch-right", "right");
+bindTouchControl("btn-touch-jump", "jump");
 
 // Initialize
 updateSfxButton();

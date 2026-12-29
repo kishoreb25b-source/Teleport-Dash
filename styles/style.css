@@ -403,3 +403,27 @@ body::after {
   gap: 12px;
   justify-content: center;
 }
+
+/* ===== Mobile / Touch Controls ===== */
+.mobile-controls {
+  width: 100%;
+  max-width: 900px;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobile-move {
+  display: flex;
+  gap: 10px;
+}
+
+.touch-btn {
+  min-width: 64px;
+  padding: 12px 18px;
+  font-size: 1.05rem;
+  user-select: none;
+  touch-action: manipulation;
+}
