@@ -95,6 +95,13 @@ const OBSTACLES = [
   { x: 640, y: 472, w: 48, h: 8, type: "trap" },
 ];
 
+const ENEMIES = [
+  { x: 140, y: 368, w: 26, h: 26, type: "drone", startX: 80, endX: 270, speed: 110, dir: 1 },
+  { x: 790, y: 248, w: 28, h: 32, type: "turret", fireInterval: 2.0, fireTimer: 1.0 },
+];
+
+let projectiles = [];
+
 let audioCtx = null;
 
 function playClickSfx() {
@@ -169,6 +176,7 @@ function resetPlayer() {
   player.hp = player.maxHp;
   player.invulnTimer = 0;
   teleportTrail = null;
+  projectiles = [];
   if (hudBlinkFill) hudBlinkFill.style.width = "100%";
   if (hudEnergyText) hudEnergyText.textContent = "100%";
   if (hudHp) hudHp.textContent = `Shield: ${player.hp}/${player.maxHp}`;
@@ -525,6 +533,52 @@ function update(dt) {
     resetPlayer();
   }
 
+  // Update enemies (patrol & turret attack) & projectiles
+  for (const e of ENEMIES) {
+    if (e.type === "drone") {
+      e.x += e.speed * e.dir * dt;
+      if (e.x >= e.endX) {
+        e.x = e.endX;
+        e.dir = -1;
+      } else if (e.x <= e.startX) {
+        e.x = e.startX;
+        e.dir = 1;
+      }
+    } else if (e.type === "turret") {
+      e.fireTimer -= dt;
+      if (e.fireTimer <= 0) {
+        e.fireTimer = e.fireInterval;
+        const dir = player.x < e.x ? -1 : 1;
+        projectiles.push({
+          x: e.x + (dir < 0 ? -10 : e.w),
+          y: e.y + 14,
+          w: 10,
+          h: 10,
+          vx: dir * 240,
+        });
+      }
+    }
+
+    if (rectsOverlap(player, e)) {
+      damagePlayer(1);
+    }
+  }
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx * dt;
+    const outOfBounds = p.x < -20 || p.x > canvas.width + 20;
+    const hitBlock = OBSTACLES.some((o) => o.type === "block" && rectsOverlap(p, o));
+    if (outOfBounds || hitBlock) {
+      projectiles.splice(i, 1);
+      continue;
+    }
+    if (rectsOverlap(player, p)) {
+      projectiles.splice(i, 1);
+      damagePlayer(1);
+    }
+  }
+
   // Teleport cooldown, energy regeneration & HUD update
   if (player.teleportTimer > 0) {
     player.teleportTimer = Math.max(0, player.teleportTimer - dt);
@@ -545,6 +599,48 @@ function update(dt) {
   player.animTimer += dt;
   player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
   player.thrusterGlow = 0.6 + Math.sin(player.animTimer * 16) * 0.35;
+}
+
+function drawEnemies() {
+  ENEMIES.forEach((e) => {
+    if (e.type === "drone") {
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h / 2;
+      ctx.save();
+      ctx.fillStyle = "#ff2e93";
+      ctx.beginPath();
+      ctx.moveTo(cx, e.y);
+      ctx.lineTo(e.x + e.w, cy);
+      ctx.lineTo(cx, e.y + e.h);
+      ctx.lineTo(e.x, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (e.type === "turret") {
+      ctx.fillStyle = "#2b3e6b";
+      ctx.fillRect(e.x, e.y + 10, e.w, e.h - 10);
+      ctx.fillStyle = "#ff3b5c";
+      ctx.fillRect(e.x - 6, e.y + 14, 12, 8);
+      ctx.fillStyle = "#ffb800";
+      ctx.fillRect(e.x + 8, e.y + 2, 12, 8);
+    }
+  });
+
+  // Draw enemy projectiles
+  projectiles.forEach((p) => {
+    ctx.fillStyle = "#ff3b5c";
+    ctx.beginPath();
+    ctx.arc(p.x + p.w / 2, p.y + p.h / 2, p.w / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 function drawTeleportPreview() {
@@ -588,6 +684,7 @@ function render(lvl, time) {
   drawBackground();
   drawPlatforms();
   drawObstacles();
+  drawEnemies();
   drawTeleportPreview();
   drawPlayer();
   drawPortal(time);
