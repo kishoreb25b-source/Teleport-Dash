@@ -31,6 +31,7 @@ const player = {
   animTimer: 0,
   bobOffset: 0,
   thrusterGlow: 0.8,
+  standingPlatform: null,
 };
 
 const screens = {
@@ -60,10 +61,10 @@ const input = {
 };
 
 const PLATFORMS = [
-  { x: 0, y: 480, w: 900, h: 40 }, // Main ground
-  { x: 60, y: 400, w: 280, h: 20 },
-  { x: 420, y: 340, w: 200, h: 20 },
-  { x: 690, y: 280, w: 160, h: 20 },
+  { x: 0, y: 480, w: 900, h: 40, type: "static" }, // Main ground
+  { x: 60, y: 400, w: 240, h: 20, type: "static" },
+  { x: 340, y: 340, w: 150, h: 20, type: "moving", startX: 340, endX: 520, speed: 95, dir: 1, dx: 0 },
+  { x: 690, y: 280, w: 160, h: 20, type: "static" },
 ];
 
 let audioCtx = null;
@@ -181,7 +182,7 @@ function drawPlatforms() {
   PLATFORMS.forEach((p) => {
     ctx.fillStyle = "#162447";
     ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = "#00e5ff";
+    ctx.fillStyle = p.type === "moving" ? "#ff2e93" : "#00e5ff";
     ctx.fillRect(p.x, p.y, p.w, 3);
   });
 }
@@ -256,6 +257,27 @@ function update(dt) {
   state.elapsedTime += dt;
   hudTimer.textContent = `${state.elapsedTime.toFixed(1)}s`;
 
+  // Update moving platforms
+  for (const p of PLATFORMS) {
+    if (p.type === "moving") {
+      const prevX = p.x;
+      p.x += p.speed * p.dir * dt;
+      if (p.x >= p.endX) {
+        p.x = p.endX;
+        p.dir = -1;
+      } else if (p.x <= p.startX) {
+        p.x = p.startX;
+        p.dir = 1;
+      }
+      p.dx = p.x - prevX;
+    }
+  }
+
+  // Carry player if standing on a moving platform
+  if (player.onGround && player.standingPlatform && player.standingPlatform.type === "moving") {
+    player.x += player.standingPlatform.dx;
+  }
+
   // Horizontal movement
   player.vx = 0;
   if (input.left) {
@@ -286,14 +308,16 @@ function update(dt) {
 
   // Platform landing collision
   player.onGround = false;
+  player.standingPlatform = null;
   for (const p of PLATFORMS) {
     const withinX = player.x + player.width > p.x && player.x < p.x + p.w;
     const fallingOnto =
-      player.vy >= 0 && prevBottom <= p.y + 6 && player.y + player.height >= p.y;
+      player.vy >= 0 && prevBottom <= p.y + 8 && player.y + player.height >= p.y;
     if (withinX && fallingOnto) {
       player.y = p.y - player.height;
       player.vy = 0;
       player.onGround = true;
+      player.standingPlatform = p;
       break;
     }
   }
