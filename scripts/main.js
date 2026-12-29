@@ -14,6 +14,7 @@ const state = {
   elapsedTime: 0,
   score: 0,
   shardsCollected: 0,
+  levelCleared: false,
   inGame: false,
   rafId: null,
 };
@@ -73,6 +74,8 @@ const levelsGrid = document.getElementById("levels-grid");
 const sfxToggleBtn = document.getElementById("btn-sfx-toggle");
 const hudLevel = document.getElementById("hud-level");
 const hudTimer = document.getElementById("hud-timer");
+const overlayClear = document.getElementById("overlay-clear");
+const clearStats = document.getElementById("clear-stats");
 const hudPlayer = document.getElementById("hud-player");
 const hudBlinkFill = document.getElementById("hud-blink-fill");
 const hudEnergyText = document.getElementById("hud-energy-text");
@@ -118,6 +121,8 @@ const SHARDS = [
   { x: 410, y: 295, w: 16, h: 16, collected: false },
   { x: 750, y: 240, w: 16, h: 16, collected: false },
 ];
+
+const PORTAL = { x: 755, y: 236, w: 40, h: 44 };
 
 let collectEffects = [];
 
@@ -243,6 +248,8 @@ function damagePlayer(amount = 1) {
 function startLevel(levelId) {
   state.currentLevel = levelId;
   state.elapsedTime = 0;
+  state.levelCleared = false;
+  if (overlayClear) overlayClear.classList.add("hidden");
   resetPlayer(true);
   const lvl = LEVELS.find((l) => l.id === levelId);
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
@@ -714,6 +721,20 @@ function update(dt) {
     if (teleportTrail.alpha <= 0) teleportTrail = null;
   }
 
+  // Exit Portal objective
+  if (!state.levelCleared && rectsOverlap(player, PORTAL)) {
+    state.levelCleared = true;
+    if (state.currentLevel >= state.unlockedLevel && state.currentLevel < LEVELS.length) {
+      state.unlockedLevel = state.currentLevel + 1;
+      localStorage.setItem("td_unlockedLevel", String(state.unlockedLevel));
+    }
+    if (clearStats) {
+      clearStats.textContent = `Time: ${state.elapsedTime.toFixed(1)}s | Shards: ${state.shardsCollected}/${SHARDS.length} | Score: ${state.score}`;
+    }
+    if (overlayClear) overlayClear.classList.remove("hidden");
+    playClickSfx();
+  }
+
   // Animation
   player.animTimer += dt;
   player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
@@ -798,6 +819,19 @@ function drawTeleportPreview() {
   ctx.restore();
 }
 
+function drawTutorialHints(lvl) {
+  if (lvl.id !== 1) return;
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 229, 255, 0.85)";
+  ctx.font = "bold 13px Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("1. Move: A / D or ◀ ▶", 130, 345);
+  ctx.fillText("2. Jump: Space / W / ▲", 290, 295);
+  ctx.fillText("3. Teleport: Click or Shift / E", 480, 245);
+  ctx.fillText("4. Reach Exit Portal!", 775, 220);
+  ctx.restore();
+}
+
 function render(lvl, time) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground();
@@ -809,6 +843,7 @@ function render(lvl, time) {
   drawTeleportPreview();
   drawPlayer();
   drawPortal(time);
+  drawTutorialHints(lvl);
 
   ctx.fillStyle = "#e6edf7";
   ctx.font = "bold 20px Segoe UI, sans-serif";
@@ -826,7 +861,9 @@ function startGameLoop(lvl) {
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
 
-    update(dt);
+    if (!state.levelCleared) {
+      update(dt);
+    }
     render(lvl, time);
     state.rafId = requestAnimationFrame(gameLoop);
   }
@@ -880,6 +917,12 @@ document.getElementById("btn-game-menu").addEventListener("click", () => {
 document.getElementById("btn-clear-menu").addEventListener("click", () => {
   playClickSfx();
   showScreen("menu");
+});
+
+document.getElementById("btn-next-level").addEventListener("click", () => {
+  playClickSfx();
+  const nextId = Math.min(LEVELS.length, state.currentLevel + 1);
+  startLevel(nextId);
 });
 
 sfxToggleBtn.addEventListener("click", () => {

@@ -114,4 +114,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 15:** Create Void Drone (patrol) and Phase Turret (ranged orb attack) enemies with collision and Shield damage. ✅
 - **Phase 16:** Add Player Health (`3/3`), Lives (`3`), Checkpoints, damage respawn, and HUD health indicator. ✅
 - **Phase 17:** Add Energy Shard collectibles, Score tracking, `+100` floating collection animation, and energy reward. ✅
-- **Phase 18+:** Add Exit Portal win condition and all 5 levels.
+- **Phase 18:** Build Level 1 beginner tutorial (movement, jump, teleport hints) and Exit Portal win/unlock objective. ✅
+- **Phase 19+:** Build Levels 2–5 with progressive difficulty and final polish.
