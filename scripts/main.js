@@ -32,7 +32,18 @@ const player = {
   bobOffset: 0,
   thrusterGlow: 0.8,
   standingPlatform: null,
+  teleportRange: 180,
+  teleportCooldown: 1.2,
+  teleportTimer: 0,
 };
+
+const mouse = {
+  x: 0,
+  y: 0,
+  active: false,
+};
+
+let teleportTrail = null;
 
 const screens = {
   start: document.getElementById("screen-start"),
@@ -50,6 +61,7 @@ const sfxToggleBtn = document.getElementById("btn-sfx-toggle");
 const hudLevel = document.getElementById("hud-level");
 const hudTimer = document.getElementById("hud-timer");
 const hudPlayer = document.getElementById("hud-player");
+const hudBlinkFill = document.getElementById("hud-blink-fill");
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -141,6 +153,9 @@ function resetPlayer() {
   player.facing = 1;
   player.animTimer = 0;
   player.bobOffset = 0;
+  player.teleportTimer = 0;
+  teleportTrail = null;
+  if (hudBlinkFill) hudBlinkFill.style.width = "100%";
 }
 
 function startLevel(levelId) {
@@ -181,6 +196,56 @@ function drawBackground() {
     ctx.lineTo(canvas.width, y);
     ctx.stroke();
   }
+}
+
+function getTeleportTarget() {
+  const cx = player.x + player.width / 2;
+  const cy = player.y + player.height / 2;
+
+  let dx = mouse.active ? mouse.x - cx : player.facing * player.teleportRange;
+  let dy = mouse.active ? mouse.y - cy : 0;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > player.teleportRange && dist > 0) {
+    dx = (dx / dist) * player.teleportRange;
+    dy = (dy / dist) * player.teleportRange;
+  }
+
+  const targetX = cx + dx - player.width / 2;
+  const targetY = cy + dy - player.height / 2;
+
+  // Validate destination: must be inside canvas and not overlapping any solid
+  const inBounds =
+    targetX >= 0 &&
+    targetX + player.width <= canvas.width &&
+    targetY >= 0 &&
+    targetY + player.height <= canvas.height;
+
+  const targetBox = { x: targetX, y: targetY, width: player.width, height: player.height };
+  const solids = [...PLATFORMS, ...OBSTACLES.filter((o) => o.type === "block")];
+  const blocked = solids.some((s) => rectsOverlap(targetBox, s));
+
+  return { x: targetX, y: targetY, valid: inBounds && !blocked };
+}
+
+function tryTeleport() {
+  if (!state.inGame || player.teleportTimer > 0) return;
+  const target = getTeleportTarget();
+  if (!target.valid) return;
+
+  teleportTrail = {
+    x1: player.x + player.width / 2,
+    y1: player.y + player.height / 2,
+    x2: target.x + player.width / 2,
+    y2: target.y + player.height / 2,
+    alpha: 1,
+  };
+
+  player.x = target.x;
+  player.y = target.y;
+  player.vy = 0;
+  player.teleportTimer = player.teleportCooldown;
+  playClickSfx();
 }
 
 function rectsOverlap(a, b) {
@@ -393,10 +458,58 @@ function update(dt) {
     resetPlayer();
   }
 
+  // Teleport cooldown & trail fade
+  if (player.teleportTimer > 0) {
+    player.teleportTimer = Math.max(0, player.teleportTimer - dt);
+  }
+  const chargePct = ((player.teleportCooldown - player.teleportTimer) / player.teleportCooldown) * 100;
+  if (hudBlinkFill) hudBlinkFill.style.width = `${chargePct}%`;
+
+  if (teleportTrail) {
+    teleportTrail.alpha -= dt * 3;
+    if (teleportTrail.alpha <= 0) teleportTrail = null;
+  }
+
   // Animation
   player.animTimer += dt;
   player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
   player.thrusterGlow = 0.6 + Math.sin(player.animTimer * 16) * 0.35;
+}
+
+function drawTeleportPreview() {
+  const cx = player.x + player.width / 2;
+  const cy = player.y + player.height / 2;
+
+  // Range ring
+  ctx.save();
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.22)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, player.teleportRange, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Ghost destination box
+  if (mouse.active) {
+    const target = getTeleportTarget();
+    ctx.strokeStyle = target.valid ? "#00e5ff" : "#ff3b5c";
+    ctx.fillStyle = target.valid ? "rgba(0, 229, 255, 0.18)" : "rgba(255, 59, 92, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.fillRect(target.x, target.y, player.width, player.height);
+    ctx.strokeRect(target.x, target.y, player.width, player.height);
+  }
+
+  // Teleport trail
+  if (teleportTrail) {
+    ctx.strokeStyle = `rgba(0, 229, 255, ${teleportTrail.alpha})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(teleportTrail.x1, teleportTrail.y1);
+    ctx.lineTo(teleportTrail.x2, teleportTrail.y2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function render(lvl, time) {
@@ -404,6 +517,7 @@ function render(lvl, time) {
   drawBackground();
   drawPlatforms();
   drawObstacles();
+  drawTeleportPreview();
   drawPlayer();
   drawPortal(time);
 
@@ -494,6 +608,9 @@ window.addEventListener("keydown", (e) => {
     if (state.inGame) e.preventDefault();
     input.jump = true;
   }
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") {
+    tryTeleport();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -519,6 +636,24 @@ function bindTouchControl(btnId, key) {
 bindTouchControl("btn-touch-left", "left");
 bindTouchControl("btn-touch-right", "right");
 bindTouchControl("btn-touch-jump", "jump");
+
+// Mouse aim & click to teleport
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  mouse.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  mouse.active = true;
+});
+
+canvas.addEventListener("mouseleave", () => {
+  mouse.active = false;
+});
+
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button === 0) {
+    tryTeleport();
+  }
+});
 
 // Initialize
 updateSfxButton();

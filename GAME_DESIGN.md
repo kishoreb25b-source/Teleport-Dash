@@ -108,4 +108,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 9:** Implement jump & gravity, ground + platform landing detection, and prevent unlimited/held jumps. ✅
 - **Phase 10:** Create static (cyan) and moving (magenta) platforms with collision detection and player carry-along. ✅
 - **Phase 11:** Implement full AABB collision resolution (X/Y axis) for platforms and solid obstacles, plus spike hazards, preventing unwanted overlap. ✅
-- **Phase 12+:** Implement Teleport Dash mechanics, collectibles, and all 5 levels.
+- **Phase 12:** Build Teleport Dash (Phase-Blink) mechanic with range ring, ghost preview, obstacle/border validation, cooldown bar, and glowing trail. ✅
+- **Phase 13+:** Add collectibles (Energy Shards), Exit Portal win condition, and all 5 levels.
