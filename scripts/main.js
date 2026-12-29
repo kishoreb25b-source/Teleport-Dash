@@ -102,54 +102,102 @@ function startLevel(levelId) {
   startCanvasLoop(lvl);
 }
 
+function initCanvas() {
+  canvas.width = 900;
+  canvas.height = 520;
+}
+
+function drawBackground() {
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, "#050814");
+  grad.addColorStop(1, "#0e1736");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.08)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 45) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 45) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+}
+
+function drawPlatforms() {
+  const platforms = [
+    { x: 60, y: 420, w: 320, h: 22 },
+    { x: 460, y: 360, w: 200, h: 20 },
+    { x: 700, y: 300, w: 150, h: 20 },
+  ];
+
+  platforms.forEach((p) => {
+    ctx.fillStyle = "#162447";
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(p.x, p.y, p.w, 3);
+  });
+}
+
+function drawPlayer(time) {
+  const bob = Math.sin(time * 0.005) * 3;
+  const px = 140;
+  const py = 384 + bob;
+
+  // Body
+  ctx.fillStyle = "#00e5ff";
+  ctx.fillRect(px, py, 26, 36);
+
+  // Visor
+  ctx.fillStyle = "#ff2e93";
+  ctx.fillRect(px + 14, py + 8, 10, 6);
+}
+
+function drawPortal(time) {
+  const cx = 775;
+  const cy = 260;
+  const pulse = 18 + Math.sin(time * 0.006) * 3;
+
+  ctx.save();
+  ctx.strokeStyle = "#b366ff";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(0, 229, 255, 0.25)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, pulse - 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function render(lvl, time) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBackground();
+  drawPlatforms();
+  drawPlayer(time);
+  drawPortal(time);
+
+  ctx.fillStyle = "#e6edf7";
+  ctx.font = "bold 20px Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`Sector ${lvl.id}: ${lvl.name} — Canvas Ready`, canvas.width / 2, 60);
+}
+
 function startCanvasLoop(lvl) {
   if (state.rafId) cancelAnimationFrame(state.rafId);
+  initCanvas();
 
   function frame(time) {
     if (!state.inGame) return;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Cybernetic sky & grid backdrop
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, "#050814");
-    grad.addColorStop(1, "#0e1736");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Subtle grid lines
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.08)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 45) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < canvas.height; y += 45) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
-
-    // Starter platform
-    ctx.fillStyle = "#162447";
-    ctx.fillRect(60, 400, 780, 24);
-    ctx.fillStyle = "#00e5ff";
-    ctx.fillRect(60, 400, 780, 3);
-
-    // Vex (Player) idle preview
-    const bob = Math.sin(time * 0.005) * 3;
-    ctx.fillStyle = "#00e5ff";
-    ctx.fillRect(140, 364 + bob, 26, 36);
-
-    // Level label
-    ctx.fillStyle = "#e6edf7";
-    ctx.font = "bold 22px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Sector ${lvl.id}: ${lvl.name} — Canvas Connected`, canvas.width / 2, 180);
-
+    render(lvl, time);
     state.rafId = requestAnimationFrame(frame);
   }
 
