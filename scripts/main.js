@@ -67,6 +67,11 @@ const PLATFORMS = [
   { x: 690, y: 280, w: 160, h: 20, type: "static" },
 ];
 
+const OBSTACLES = [
+  { x: 250, y: 440, w: 36, h: 40, type: "block" },
+  { x: 520, y: 462, w: 54, h: 18, type: "spike" },
+];
+
 let audioCtx = null;
 
 function playClickSfx() {
@@ -178,12 +183,46 @@ function drawBackground() {
   }
 }
 
+function rectsOverlap(a, b) {
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.height > b.y
+  );
+}
+
 function drawPlatforms() {
   PLATFORMS.forEach((p) => {
     ctx.fillStyle = "#162447";
     ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.fillStyle = p.type === "moving" ? "#ff2e93" : "#00e5ff";
     ctx.fillRect(p.x, p.y, p.w, 3);
+  });
+}
+
+function drawObstacles() {
+  OBSTACLES.forEach((obs) => {
+    if (obs.type === "block") {
+      ctx.fillStyle = "#1e2f59";
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.strokeStyle = "#00e5ff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+    } else if (obs.type === "spike") {
+      ctx.fillStyle = "#ff3b5c";
+      const spikes = 3;
+      const sw = obs.w / spikes;
+      for (let i = 0; i < spikes; i++) {
+        const sx = obs.x + i * sw;
+        ctx.beginPath();
+        ctx.moveTo(sx, obs.y + obs.h);
+        ctx.lineTo(sx + sw / 2, obs.y);
+        ctx.lineTo(sx + sw, obs.y + obs.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   });
 }
 
@@ -300,25 +339,44 @@ function update(dt) {
     input.jumpConsumed = false;
   }
 
-  // Gravity & position update
-  player.vy += player.gravity * dt;
+  // Move X & resolve horizontal collisions (prevent unwanted overlap)
   player.x += player.vx * dt;
-  const prevBottom = player.y + player.height;
-  player.y += player.vy * dt;
+  const solids = [...PLATFORMS, ...OBSTACLES.filter((o) => o.type === "block")];
+  for (const s of solids) {
+    if (rectsOverlap(player, s)) {
+      if (player.vx > 0) {
+        player.x = s.x - player.width;
+      } else if (player.vx < 0) {
+        player.x = s.x + s.w;
+      }
+    }
+  }
 
-  // Platform landing collision
+  // Gravity & move Y, then resolve vertical collisions
+  player.vy += player.gravity * dt;
+  player.y += player.vy * dt;
   player.onGround = false;
   player.standingPlatform = null;
-  for (const p of PLATFORMS) {
-    const withinX = player.x + player.width > p.x && player.x < p.x + p.w;
-    const fallingOnto =
-      player.vy >= 0 && prevBottom <= p.y + 8 && player.y + player.height >= p.y;
-    if (withinX && fallingOnto) {
-      player.y = p.y - player.height;
-      player.vy = 0;
-      player.onGround = true;
-      player.standingPlatform = p;
-      break;
+
+  for (const s of solids) {
+    if (rectsOverlap(player, s)) {
+      if (player.vy >= 0) {
+        player.y = s.y - player.height;
+        player.vy = 0;
+        player.onGround = true;
+        player.standingPlatform = s;
+      } else if (player.vy < 0) {
+        player.y = s.y + s.h;
+        player.vy = 0;
+      }
+    }
+  }
+
+  // Hazard spike collision
+  for (const obs of OBSTACLES) {
+    if (obs.type === "spike" && rectsOverlap(player, obs)) {
+      resetPlayer();
+      return;
     }
   }
 
@@ -345,6 +403,7 @@ function render(lvl, time) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground();
   drawPlatforms();
+  drawObstacles();
   drawPlayer();
   drawPortal(time);
 
