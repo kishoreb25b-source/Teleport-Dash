@@ -12,6 +12,8 @@ const state = {
   sfxEnabled: localStorage.getItem("td_sfx") !== "false",
   currentLevel: 1,
   elapsedTime: 0,
+  score: 0,
+  shardsCollected: 0,
   inGame: false,
   rafId: null,
 };
@@ -75,6 +77,7 @@ const hudPlayer = document.getElementById("hud-player");
 const hudBlinkFill = document.getElementById("hud-blink-fill");
 const hudEnergyText = document.getElementById("hud-energy-text");
 const hudHp = document.getElementById("hud-hp");
+const hudShards = document.getElementById("hud-shards");
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -109,6 +112,14 @@ let projectiles = [];
 const CHECKPOINTS = [
   { x: 460, y: 300, w: 18, h: 40, activated: false },
 ];
+
+const SHARDS = [
+  { x: 180, y: 360, w: 16, h: 16, collected: false },
+  { x: 410, y: 295, w: 16, h: 16, collected: false },
+  { x: 750, y: 240, w: 16, h: 16, collected: false },
+];
+
+let collectEffects = [];
 
 let audioCtx = null;
 
@@ -176,13 +187,24 @@ function updateHealthHud() {
   }
 }
 
+function updateShardsHud() {
+  if (hudShards) {
+    hudShards.textContent = `Shards: ${state.shardsCollected}/${SHARDS.length} | Score: ${state.score}`;
+  }
+}
+
 function resetPlayer(fullReset = false) {
   if (fullReset) {
     player.spawnX = 120;
     player.spawnY = 378;
     player.lives = player.maxLives;
+    state.shardsCollected = 0;
+    state.score = 0;
     CHECKPOINTS.forEach((cp) => (cp.activated = false));
+    SHARDS.forEach((s) => (s.collected = false));
   }
+  collectEffects = [];
+  updateShardsHud();
   player.x = player.spawnX;
   player.y = player.spawnY;
   player.vx = 0;
@@ -373,6 +395,36 @@ function drawObstacles() {
       ctx.fillStyle = "#ff3b5c";
       ctx.fillRect(obs.x + 6, obs.y + 2, obs.w - 12, 3);
     }
+  });
+}
+
+function drawShards(time) {
+  SHARDS.forEach((s, idx) => {
+    if (s.collected) return;
+    const bob = Math.sin(time * 0.006 + idx) * 4;
+    const cx = s.x + s.w / 2;
+    const cy = s.y + s.h / 2 + bob;
+
+    ctx.save();
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx + 8, cy);
+    ctx.lineTo(cx, cy + 9);
+    ctx.lineTo(cx - 8, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Collection floating text animation
+  collectEffects.forEach((fx) => {
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 215, 0, ${fx.alpha})`;
+    ctx.font = "bold 14px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(fx.text, fx.x, fx.y);
+    ctx.restore();
   });
 }
 
@@ -571,6 +623,25 @@ function update(dt) {
     resetPlayer();
   }
 
+  // Collectibles (Energy Shards) & collection animation
+  for (const s of SHARDS) {
+    if (!s.collected && rectsOverlap(player, s)) {
+      s.collected = true;
+      state.shardsCollected += 1;
+      state.score += 100;
+      player.energy = Math.min(player.maxEnergy, player.energy + 20);
+      collectEffects.push({ x: s.x + 8, y: s.y, text: "+100", alpha: 1, vy: -35 });
+      updateShardsHud();
+      playClickSfx();
+    }
+  }
+  for (let i = collectEffects.length - 1; i >= 0; i--) {
+    const fx = collectEffects[i];
+    fx.y += fx.vy * dt;
+    fx.alpha -= dt * 1.6;
+    if (fx.alpha <= 0) collectEffects.splice(i, 1);
+  }
+
   // Checkpoint activation
   for (const cp of CHECKPOINTS) {
     if (!cp.activated && rectsOverlap(player, cp)) {
@@ -733,6 +804,7 @@ function render(lvl, time) {
   drawPlatforms();
   drawObstacles();
   drawCheckpoints();
+  drawShards(time);
   drawEnemies();
   drawTeleportPreview();
   drawPlayer();
