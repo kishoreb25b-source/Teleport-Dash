@@ -105,4 +105,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 6:** Create main game loop with separate `update(dt)` and `render(lvl, time)` functions using `requestAnimationFrame` and live HUD timer. ✅
 - **Phase 7:** Create Astronaut player character (`player` object with physics & animation properties) and render animated astronaut on canvas. ✅
 - **Phase 8:** Implement player movement, keyboard (`WASD`/Arrows/`Space`) and mobile touch controls, platform landing, and canvas border clamping. ✅
-- **Phase 9+:** Implement Teleport Dash mechanics, hazards, collectibles, and all 5 levels.
+- **Phase 9:** Implement jump & gravity, ground + platform landing detection, and prevent unlimited/held jumps. ✅
+- **Phase 10+:** Implement Teleport Dash mechanics, hazards, collectibles, and all 5 levels.

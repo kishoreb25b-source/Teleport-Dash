@@ -56,12 +56,14 @@ const input = {
   left: false,
   right: false,
   jump: false,
+  jumpConsumed: false,
 };
 
 const PLATFORMS = [
-  { x: 60, y: 420, w: 320, h: 22 },
-  { x: 460, y: 360, w: 200, h: 20 },
-  { x: 700, y: 300, w: 150, h: 20 },
+  { x: 0, y: 480, w: 900, h: 40 }, // Main ground
+  { x: 60, y: 400, w: 280, h: 20 },
+  { x: 420, y: 340, w: 200, h: 20 },
+  { x: 690, y: 280, w: 160, h: 20 },
 ];
 
 let audioCtx = null;
@@ -265,11 +267,15 @@ function update(dt) {
     player.facing = 1;
   }
 
-  // Jump
-  if (input.jump && player.onGround) {
+  // Jump (prevent unlimited/held jumps)
+  if (input.jump && !input.jumpConsumed && player.onGround) {
     player.vy = player.jumpForce;
     player.onGround = false;
+    input.jumpConsumed = true;
     playClickSfx();
+  }
+  if (!input.jump) {
+    input.jumpConsumed = false;
   }
 
   // Gravity & position update
