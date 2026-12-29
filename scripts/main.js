@@ -91,40 +91,60 @@ const input = {
   jumpConsumed: false,
 };
 
-const PLATFORMS = [
-  { x: 0, y: 480, w: 900, h: 40, type: "static" }, // Main ground
-  { x: 60, y: 400, w: 240, h: 20, type: "static" },
-  { x: 340, y: 340, w: 150, h: 20, type: "moving", startX: 340, endX: 520, speed: 95, dir: 1, dx: 0 },
-  { x: 690, y: 280, w: 160, h: 20, type: "static" },
-];
-
-const OBSTACLES = [
-  { x: 250, y: 440, w: 36, h: 40, type: "block" },
-  { x: 520, y: 462, w: 54, h: 18, type: "spike" },
-  { x: 400, y: 360, w: 10, h: 120, type: "laser", cycle: 2.4, activeDuration: 1.4, timer: 0, active: true },
-  { x: 640, y: 472, w: 48, h: 8, type: "trap" },
-];
-
-const ENEMIES = [
-  { x: 140, y: 368, w: 26, h: 26, type: "drone", startX: 80, endX: 270, speed: 110, dir: 1 },
-  { x: 790, y: 248, w: 28, h: 32, type: "turret", fireInterval: 2.0, fireTimer: 1.0 },
-];
-
+let PLATFORMS = [];
+let OBSTACLES = [];
+let ENEMIES = [];
 let projectiles = [];
-
-const CHECKPOINTS = [
-  { x: 460, y: 300, w: 18, h: 40, activated: false },
-];
-
-const SHARDS = [
-  { x: 180, y: 360, w: 16, h: 16, collected: false },
-  { x: 410, y: 295, w: 16, h: 16, collected: false },
-  { x: 750, y: 240, w: 16, h: 16, collected: false },
-];
-
-const PORTAL = { x: 755, y: 236, w: 40, h: 44 };
-
+let CHECKPOINTS = [];
+let SHARDS = [];
+let PORTAL = { x: 755, y: 236, w: 40, h: 44 };
 let collectEffects = [];
+
+function loadLevelData(levelId) {
+  if (levelId === 1) {
+    // Level 1: Pure Beginner Tutorial (no hazards or enemies)
+    PLATFORMS = [
+      { x: 0, y: 480, w: 900, h: 40, type: "static" },
+      { x: 180, y: 400, w: 180, h: 20, type: "static" },
+      { x: 430, y: 330, w: 180, h: 20, type: "static" },
+      { x: 690, y: 280, w: 160, h: 20, type: "static" },
+    ];
+    OBSTACLES = [];
+    ENEMIES = [];
+    CHECKPOINTS = [{ x: 490, y: 290, w: 18, h: 40, activated: false }];
+    SHARDS = [
+      { x: 260, y: 360, w: 16, h: 16, collected: false },
+      { x: 510, y: 290, w: 16, h: 16, collected: false },
+      { x: 760, y: 240, w: 16, h: 16, collected: false },
+    ];
+    PORTAL = { x: 755, y: 236, w: 40, h: 44 };
+  } else {
+    // Level 2+: Moving Challenge + Lasers & Hazards
+    PLATFORMS = [
+      { x: 0, y: 480, w: 900, h: 40, type: "static" },
+      { x: 60, y: 400, w: 220, h: 20, type: "static" },
+      { x: 330, y: 340, w: 150, h: 20, type: "moving", startX: 330, endX: 520, speed: 105, dir: 1, dx: 0 },
+      { x: 690, y: 280, w: 160, h: 20, type: "static" },
+    ];
+    OBSTACLES = [
+      { x: 250, y: 440, w: 36, h: 40, type: "block" },
+      { x: 520, y: 462, w: 54, h: 18, type: "spike" },
+      { x: 400, y: 360, w: 10, h: 120, type: "laser", cycle: 2.4, activeDuration: 1.4, timer: 0, active: true },
+      { x: 640, y: 472, w: 48, h: 8, type: "trap" },
+    ];
+    ENEMIES = [
+      { x: 140, y: 368, w: 26, h: 26, type: "drone", startX: 80, endX: 250, speed: 110, dir: 1 },
+      { x: 790, y: 248, w: 28, h: 32, type: "turret", fireInterval: 2.0, fireTimer: 1.0 },
+    ];
+    CHECKPOINTS = [{ x: 460, y: 300, w: 18, h: 40, activated: false }];
+    SHARDS = [
+      { x: 180, y: 360, w: 16, h: 16, collected: false },
+      { x: 410, y: 295, w: 16, h: 16, collected: false },
+      { x: 750, y: 240, w: 16, h: 16, collected: false },
+    ];
+    PORTAL = { x: 755, y: 236, w: 40, h: 44 };
+  }
+}
 
 let audioCtx = null;
 
@@ -250,6 +270,7 @@ function startLevel(levelId) {
   state.elapsedTime = 0;
   state.levelCleared = false;
   if (overlayClear) overlayClear.classList.add("hidden");
+  loadLevelData(levelId);
   resetPlayer(true);
   const lvl = LEVELS.find((l) => l.id === levelId);
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
