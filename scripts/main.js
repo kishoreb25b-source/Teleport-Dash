@@ -118,8 +118,8 @@ function loadLevelData(levelId) {
       { x: 760, y: 240, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 755, y: 236, w: 40, h: 44 };
-  } else {
-    // Level 2+: Moving Challenge + Lasers & Hazards
+  } else if (levelId === 2) {
+    // Level 2: Moving Challenge + Lasers & Hazards
     PLATFORMS = [
       { x: 0, y: 480, w: 900, h: 40, type: "static" },
       { x: 60, y: 400, w: 220, h: 20, type: "static" },
@@ -143,6 +143,30 @@ function loadLevelData(levelId) {
       { x: 750, y: 240, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 755, y: 236, w: 40, h: 44 };
+  } else {
+    // Level 3+: Precision Challenge (Timed Lasers, Narrow Platforms & Chasm)
+    PLATFORMS = [
+      { x: 0, y: 480, w: 240, h: 40, type: "static" },
+      { x: 290, y: 410, w: 110, h: 18, type: "static" },
+      { x: 450, y: 345, w: 130, h: 18, type: "moving", startX: 430, endX: 590, speed: 120, dir: 1, dx: 0 },
+      { x: 670, y: 275, w: 170, h: 20, type: "static" },
+    ];
+    OBSTACLES = [
+      { x: 180, y: 462, w: 54, h: 18, type: "spike" },
+      { x: 340, y: 290, w: 10, h: 120, type: "laser", cycle: 2.0, activeDuration: 1.1, timer: 0, active: true },
+      { x: 615, y: 235, w: 10, h: 130, type: "laser", cycle: 2.0, activeDuration: 1.1, timer: 1.0, active: false },
+      { x: 690, y: 267, w: 48, h: 8, type: "trap" },
+    ];
+    ENEMIES = [
+      { x: 710, y: 249, w: 26, h: 26, type: "drone", startX: 680, endX: 800, speed: 125, dir: 1 },
+    ];
+    CHECKPOINTS = [{ x: 335, y: 370, w: 18, h: 40, activated: false }];
+    SHARDS = [
+      { x: 335, y: 370, w: 16, h: 16, collected: false },
+      { x: 510, y: 300, w: 16, h: 16, collected: false },
+      { x: 760, y: 235, w: 16, h: 16, collected: false },
+    ];
+    PORTAL = { x: 785, y: 231, w: 40, h: 44 };
   }
 }
 

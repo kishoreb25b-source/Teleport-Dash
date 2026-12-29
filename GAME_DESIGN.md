@@ -116,4 +116,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 17:** Add Energy Shard collectibles, Score tracking, `+100` floating collection animation, and energy reward. ✅
 - **Phase 18:** Build Level 1 beginner tutorial (movement, jump, teleport hints, no hazards) and Exit Portal win/unlock objective. ✅
 - **Phase 19:** Build Level 2 (Moving Challenge + Timed Lasers, Spikes, Traps, Drone & Turret) via dynamic `loadLevelData(levelId)`. ✅
-- **Phase 20+:** Build Levels 3–5 with progressive difficulty and final polish.
+- **Phase 20:** Build Level 3 (Precision Challenge: narrow platforms, staggered timed lasers, chasm moving platform, and drone). ✅
+- **Phase 21+:** Build Levels 4–5 with progressive difficulty and final polish.
