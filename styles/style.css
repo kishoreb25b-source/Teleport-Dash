@@ -351,6 +351,18 @@ body::after {
   color: var(--accent);
 }
 
+#hud-hp {
+  color: #00ffaa;
+}
+
+#hud-shards {
+  color: #ffd700;
+}
+
+.blink-fill.low-energy {
+  background: #ff3b5c;
+}
+
 .hud-label {
   color: var(--muted);
 }

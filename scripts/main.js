@@ -955,7 +955,10 @@ function update(dt) {
     player.energy = Math.min(player.maxEnergy, player.energy + player.energyRegenRate * dt);
   }
   const energyPct = Math.round((player.energy / player.maxEnergy) * 100);
-  if (hudBlinkFill) hudBlinkFill.style.width = `${energyPct}%`;
+  if (hudBlinkFill) {
+    hudBlinkFill.style.width = `${energyPct}%`;
+    hudBlinkFill.classList.toggle("low-energy", player.energy < player.teleportCost);
+  }
   if (hudEnergyText) hudEnergyText.textContent = `${energyPct}%`;
 
   if (teleportTrail) {
@@ -1209,6 +1212,11 @@ document.getElementById("btn-levels-back").addEventListener("click", () => {
 document.getElementById("btn-settings-back").addEventListener("click", () => {
   playClickSfx();
   showScreen("menu");
+});
+
+document.getElementById("btn-restart").addEventListener("click", () => {
+  playClickSfx();
+  startLevel(state.currentLevel);
 });
 
 document.getElementById("btn-game-menu").addEventListener("click", () => {
