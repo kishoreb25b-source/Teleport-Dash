@@ -98,6 +98,7 @@ let projectiles = [];
 let CHECKPOINTS = [];
 let SHARDS = [];
 let PORTAL = { x: 755, y: 236, w: 40, h: 44 };
+let BOSS = null;
 let collectEffects = [];
 
 function loadLevelData(levelId) {
@@ -196,6 +197,48 @@ function loadLevelData(levelId) {
       { x: 775, y: 190, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 790, y: 186, w: 40, h: 44 };
+    BOSS = null;
+  } else {
+    // Level 5: Master Teleport + Final Boss (Chrono Core Guardian)
+    PLATFORMS = [
+      { x: 0, y: 480, w: 260, h: 40, type: "static" },
+      { x: 310, y: 410, w: 140, h: 20, type: "moving", startX: 290, endX: 430, speed: 130, dir: 1, dx: 0 },
+      { x: 520, y: 340, w: 160, h: 20, type: "static" },
+      { x: 200, y: 250, w: 160, h: 20, type: "static" },
+      { x: 640, y: 220, w: 210, h: 20, type: "static" },
+    ];
+    OBSTACLES = [
+      { x: 190, y: 462, w: 54, h: 18, type: "spike" },
+      { x: 480, y: 250, w: 10, h: 130, type: "laser", cycle: 1.8, activeDuration: 1.0, timer: 0, active: true },
+      { x: 560, y: 332, w: 48, h: 8, type: "trap" },
+    ];
+    ENEMIES = [
+      { x: 540, y: 314, w: 26, h: 26, type: "drone", startX: 525, endX: 650, speed: 145, dir: 1 },
+    ];
+    CHECKPOINTS = [{ x: 530, y: 300, w: 18, h: 40, activated: false }];
+    SHARDS = [
+      { x: 140, y: 440, w: 16, h: 16, collected: false },
+      { x: 370, y: 370, w: 16, h: 16, collected: false },
+      { x: 260, y: 210, w: 16, h: 16, collected: false },
+      { x: 600, y: 300, w: 16, h: 16, collected: false },
+      { x: 740, y: 180, w: 16, h: 16, collected: false },
+    ];
+    PORTAL = { x: 790, y: 176, w: 40, h: 44 };
+    BOSS = {
+      x: 700,
+      y: 110,
+      w: 54,
+      h: 54,
+      hp: 5,
+      maxHp: 5,
+      startX: 620,
+      endX: 810,
+      speed: 135,
+      dir: 1,
+      fireInterval: 1.5,
+      fireTimer: 1.0,
+      hitFlash: 0,
+    };
   }
 }
 
@@ -323,6 +366,8 @@ function startLevel(levelId) {
   state.elapsedTime = 0;
   state.levelCleared = false;
   if (overlayClear) overlayClear.classList.add("hidden");
+  const nextBtn = document.getElementById("btn-next-level");
+  if (nextBtn) nextBtn.style.display = levelId < LEVELS.length ? "inline-block" : "none";
   loadLevelData(levelId);
   resetPlayer(true);
   const lvl = LEVELS.find((l) => l.id === levelId);
@@ -409,6 +454,22 @@ function tryTeleport() {
   player.vy = 0;
   player.energy = Math.max(0, player.energy - player.teleportCost);
   player.teleportTimer = player.teleportCooldown;
+
+  // Damage Final Boss if teleporting close to it
+  if (BOSS && BOSS.hp > 0) {
+    const bx = BOSS.x + BOSS.w / 2;
+    const by = BOSS.y + BOSS.h / 2;
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    if (Math.hypot(px - bx, py - by) < 95) {
+      BOSS.hp -= 1;
+      BOSS.hitFlash = 0.25;
+      state.score += 200;
+      collectEffects.push({ x: bx, y: BOSS.y, text: "BOSS HIT!", alpha: 1, vy: -35 });
+      updateShardsHud();
+    }
+  }
+
   playClickSfx();
 }
 
@@ -795,12 +856,43 @@ function update(dt) {
     if (teleportTrail.alpha <= 0) teleportTrail = null;
   }
 
-  // Exit Portal objective
-  if (!state.levelCleared && rectsOverlap(player, PORTAL)) {
+  // Update Final Boss
+  if (BOSS && BOSS.hp > 0) {
+    if (BOSS.hitFlash > 0) BOSS.hitFlash = Math.max(0, BOSS.hitFlash - dt);
+    BOSS.x += BOSS.speed * BOSS.dir * dt;
+    if (BOSS.x >= BOSS.endX) {
+      BOSS.x = BOSS.endX;
+      BOSS.dir = -1;
+    } else if (BOSS.x <= BOSS.startX) {
+      BOSS.x = BOSS.startX;
+      BOSS.dir = 1;
+    }
+    BOSS.fireTimer -= dt;
+    if (BOSS.fireTimer <= 0) {
+      BOSS.fireTimer = BOSS.fireInterval;
+      const dir = player.x < BOSS.x ? -1 : 1;
+      projectiles.push({
+        x: BOSS.x + BOSS.w / 2,
+        y: BOSS.y + BOSS.h / 2,
+        w: 12,
+        h: 12,
+        vx: dir * 270,
+      });
+    }
+  }
+
+  // Exit Portal objective (if Boss exists, must defeat Boss first)
+  const portalOpen = !BOSS || BOSS.hp <= 0;
+  if (portalOpen && !state.levelCleared && rectsOverlap(player, PORTAL)) {
     state.levelCleared = true;
     if (state.currentLevel >= state.unlockedLevel && state.currentLevel < LEVELS.length) {
       state.unlockedLevel = state.currentLevel + 1;
       localStorage.setItem("td_unlockedLevel", String(state.unlockedLevel));
+    }
+    const titleEl = overlayClear ? overlayClear.querySelector("h2") : null;
+    if (titleEl) {
+      titleEl.textContent =
+        state.currentLevel === LEVELS.length ? "VICTORY! Chrono Core Restored!" : "Sector Cleared!";
     }
     if (clearStats) {
       clearStats.textContent = `Time: ${state.elapsedTime.toFixed(1)}s | Shards: ${state.shardsCollected}/${SHARDS.length} | Score: ${state.score}`;
@@ -813,6 +905,26 @@ function update(dt) {
   player.animTimer += dt;
   player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
   player.thrusterGlow = 0.6 + Math.sin(player.animTimer * 16) * 0.35;
+}
+
+function drawBoss() {
+  if (!BOSS || BOSS.hp <= 0) return;
+  ctx.save();
+  ctx.fillStyle = BOSS.hitFlash > 0 ? "#ffffff" : "#ff2e93";
+  ctx.fillRect(BOSS.x, BOSS.y, BOSS.w, BOSS.h);
+  ctx.strokeStyle = "#00e5ff";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(BOSS.x, BOSS.y, BOSS.w, BOSS.h);
+
+  // Boss HP bar
+  const barW = 70;
+  const bx = BOSS.x + BOSS.w / 2 - barW / 2;
+  const by = BOSS.y - 14;
+  ctx.fillStyle = "#0b1122";
+  ctx.fillRect(bx, by, barW, 7);
+  ctx.fillStyle = "#ff3b5c";
+  ctx.fillRect(bx, by, (BOSS.hp / BOSS.maxHp) * barW, 7);
+  ctx.restore();
 }
 
 function drawEnemies() {
@@ -914,9 +1026,12 @@ function render(lvl, time) {
   drawCheckpoints();
   drawShards(time);
   drawEnemies();
+  drawBoss();
   drawTeleportPreview();
   drawPlayer();
-  drawPortal(time);
+  if (!BOSS || BOSS.hp <= 0) {
+    drawPortal(time);
+  }
   drawTutorialHints(lvl);
 
   ctx.fillStyle = "#e6edf7";
