@@ -29,6 +29,7 @@ const menuPlayerName = document.getElementById("menu-player-name");
 const levelsGrid = document.getElementById("levels-grid");
 const sfxToggleBtn = document.getElementById("btn-sfx-toggle");
 const hudLevel = document.getElementById("hud-level");
+const hudTimer = document.getElementById("hud-timer");
 const hudPlayer = document.getElementById("hud-player");
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -95,11 +96,13 @@ function updateSfxButton() {
 
 function startLevel(levelId) {
   state.currentLevel = levelId;
+  state.elapsedTime = 0;
   const lvl = LEVELS.find((l) => l.id === levelId);
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
   hudPlayer.textContent = `Runner: ${state.playerName}`;
+  hudTimer.textContent = "0.0s";
   showScreen("game");
-  startCanvasLoop(lvl);
+  startGameLoop(lvl);
 }
 
 function initCanvas() {
@@ -178,6 +181,11 @@ function drawPortal(time) {
   ctx.restore();
 }
 
+function update(dt) {
+  state.elapsedTime += dt;
+  hudTimer.textContent = `${state.elapsedTime.toFixed(1)}s`;
+}
+
 function render(lvl, time) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground();
@@ -188,20 +196,25 @@ function render(lvl, time) {
   ctx.fillStyle = "#e6edf7";
   ctx.font = "bold 20px Segoe UI, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`Sector ${lvl.id}: ${lvl.name} — Canvas Ready`, canvas.width / 2, 60);
+  ctx.fillText(`Sector ${lvl.id}: ${lvl.name} — Game Loop Active`, canvas.width / 2, 60);
 }
 
-function startCanvasLoop(lvl) {
+function startGameLoop(lvl) {
   if (state.rafId) cancelAnimationFrame(state.rafId);
   initCanvas();
+  let lastTime = performance.now();
 
-  function frame(time) {
+  function gameLoop(time) {
     if (!state.inGame) return;
+    const dt = Math.min((time - lastTime) / 1000, 0.05);
+    lastTime = time;
+
+    update(dt);
     render(lvl, time);
-    state.rafId = requestAnimationFrame(frame);
+    state.rafId = requestAnimationFrame(gameLoop);
   }
 
-  state.rafId = requestAnimationFrame(frame);
+  state.rafId = requestAnimationFrame(gameLoop);
 }
 
 nameForm.addEventListener("submit", (e) => {

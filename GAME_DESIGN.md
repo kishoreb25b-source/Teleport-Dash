@@ -102,4 +102,5 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 3:** Complete HTML game structure, Cybernetic City background, HUD, and connected Canvas loop. ✅
 - **Phase 4:** Dedicated `styles/layout.css` + futuristic neon interface, buttons, and moving Cybernetic City background. ✅
 - **Phase 5:** Initialize HTML `<canvas>`, create modular draw & render functions (`initCanvas`, `drawBackground`, `drawPlatforms`, `drawPlayer`, `drawPortal`, `render`), and test canvas display. ✅
-- **Phase 6+:** Implement player movement, jumping, Teleport Dash mechanics, hazards, collectibles, and all 5 levels.
+- **Phase 6:** Create main game loop with separate `update(dt)` and `render(lvl, time)` functions using `requestAnimationFrame` and live HUD timer. ✅
+- **Phase 7+:** Implement player movement, jumping, Teleport Dash mechanics, hazards, collectibles, and all 5 levels.
