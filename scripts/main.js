@@ -212,8 +212,5 @@ sfxToggleBtn.addEventListener("click", () => {
 });
 
 // Initialize
-if (state.playerName) {
-  nameInput.value = state.playerName;
-}
 updateSfxButton();
 showScreen("start");

@@ -98,7 +98,7 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 ---
 
 ## 7. Next Phase Roadmap
-- **Phase 2:** Build basic HTML/CSS layout + Canvas setup + player movement & jumping.
-- **Phase 3:** Implement the Teleport Dash mechanism (preview, blink, cooldown, wall clamping).
-- **Phase 4:** Add hazards, enemies, reset crystals, collectibles, and Exit Portal.
-- **Phase 5:** Build all 5 levels, UI screens (Start, HUD, Level Clear, Victory), and final polish.
+- **Phase 2:** Build basic HTML/CSS layout + Canvas setup + Start/Menu/Levels/Settings UI. ✅
+- **Phase 3:** Complete HTML game structure, Cybernetic City background, HUD, and connected Canvas loop. ✅
+- **Phase 4:** Dedicated `styles/layout.css` + futuristic neon interface, buttons, and moving Cybernetic City background. ✅
+- **Phase 5+:** Implement player movement, jumping, Teleport Dash mechanics, hazards, collectibles, and all 5 levels.
