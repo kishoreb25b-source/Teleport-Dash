@@ -293,6 +293,12 @@ body::after {
   color: var(--muted);
 }
 
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .setting-row {
   display: flex;
   justify-content: space-between;
@@ -301,6 +307,12 @@ body::after {
   background: rgba(8, 13, 28, 0.9);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+#volume-slider {
+  width: 130px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .btn-toggle.off {

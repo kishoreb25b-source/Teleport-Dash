@@ -70,9 +70,23 @@
     <section id="screen-settings" class="screen">
       <div class="panel">
         <h2 class="section-title">Settings</h2>
-        <div class="setting-row">
-          <span>Sound Effects (SFX)</span>
-          <button id="btn-sfx-toggle" class="btn btn-toggle" aria-pressed="true">ON</button>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>Sound Effects (SFX)</span>
+            <button id="btn-sfx-toggle" class="btn btn-toggle" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Background Music</span>
+            <button id="btn-music-toggle" class="btn btn-toggle" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Volume: <strong id="volume-value">70%</strong></span>
+            <input type="range" id="volume-slider" min="0" max="100" value="70" />
+          </div>
+          <div class="setting-row">
+            <span>Master Mute</span>
+            <button id="btn-mute-all" class="btn btn-toggle" aria-pressed="false">UNMUTED</button>
+          </div>
         </div>
         <button id="btn-settings-back" class="btn btn-secondary">Back</button>
       </div>

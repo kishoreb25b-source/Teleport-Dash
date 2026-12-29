@@ -119,3 +119,4 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 20:** Build Level 3 (Precision Challenge: narrow platforms, staggered timed lasers, chasm moving platform, and drone). ✅
 - **Phase 21:** Build Level 4 (Enemy Challenge: multiple Void Drones, 2 Phase Turrets, checkpoint, and 5 extra-reward Energy Shards). ✅
 - **Phase 22:** Build Level 5 (Master Teleport: all mechanics combined + Final Boss *Chrono Core Guardian* + Victory Sequence). ✅
+- **Phase 24:** Add Web Audio API background music, distinct SFX (jump, teleport, shard, hit, click), volume slider, and master mute control. ✅

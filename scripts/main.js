@@ -10,6 +10,9 @@ const state = {
   playerName: localStorage.getItem("td_playerName") || "",
   unlockedLevel: Number(localStorage.getItem("td_unlockedLevel")) || 1,
   sfxEnabled: localStorage.getItem("td_sfx") !== "false",
+  musicEnabled: localStorage.getItem("td_music") !== "false",
+  volume: localStorage.getItem("td_volume") !== null ? Number(localStorage.getItem("td_volume")) : 0.7,
+  muted: localStorage.getItem("td_muted") === "true",
   currentLevel: 1,
   elapsedTime: 0,
   score: 0,
@@ -72,6 +75,10 @@ const nameInput = document.getElementById("player-name-input");
 const menuPlayerName = document.getElementById("menu-player-name");
 const levelsGrid = document.getElementById("levels-grid");
 const sfxToggleBtn = document.getElementById("btn-sfx-toggle");
+const musicToggleBtn = document.getElementById("btn-music-toggle");
+const volumeSlider = document.getElementById("volume-slider");
+const volumeValue = document.getElementById("volume-value");
+const muteAllBtn = document.getElementById("btn-mute-all");
 const hudLevel = document.getElementById("hud-level");
 const hudTimer = document.getElementById("hud-timer");
 const overlayClear = document.getElementById("overlay-clear");
@@ -243,22 +250,108 @@ function loadLevelData(levelId) {
 }
 
 let audioCtx = null;
+let masterGain = null;
+let bgmTimer = null;
+let bgmStep = 0;
 
-function playClickSfx() {
-  if (!state.sfxEnabled) return;
+function ensureAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.connect(audioCtx.destination);
+    applyMasterVolume();
   }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function applyMasterVolume() {
+  if (!masterGain) return;
+  masterGain.gain.value = state.muted ? 0 : state.volume;
+}
+
+function playSfx(type = "click") {
+  if (!state.sfxEnabled || state.muted) return;
+  ensureAudio();
+  const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(520, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.08);
+  gain.connect(masterGain);
+
+  if (type === "jump") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  } else if (type === "teleport") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(720, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.14);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } else if (type === "shard") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.setValueAtTime(880, now + 0.06);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } else if (type === "hit") {
+    osc.type = "square";
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.18);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  } else {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+}
+
+function playClickSfx() {
+  playSfx("click");
+}
+
+function startBgm() {
+  if (bgmTimer || !state.musicEnabled) return;
+  ensureAudio();
+  const notes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+  bgmTimer = setInterval(() => {
+    if (!state.musicEnabled || state.muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(notes[bgmStep % notes.length], now);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.22);
+    bgmStep++;
+  }, 260);
+}
+
+function stopBgm() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
 }
 
 function showScreen(key) {
@@ -296,10 +389,27 @@ function renderLevels() {
   });
 }
 
-function updateSfxButton() {
+function updateAudioUI() {
   sfxToggleBtn.textContent = state.sfxEnabled ? "ON" : "OFF";
   sfxToggleBtn.setAttribute("aria-pressed", String(state.sfxEnabled));
   sfxToggleBtn.classList.toggle("off", !state.sfxEnabled);
+
+  if (musicToggleBtn) {
+    musicToggleBtn.textContent = state.musicEnabled ? "ON" : "OFF";
+    musicToggleBtn.setAttribute("aria-pressed", String(state.musicEnabled));
+    musicToggleBtn.classList.toggle("off", !state.musicEnabled);
+  }
+  if (volumeSlider) {
+    volumeSlider.value = String(Math.round(state.volume * 100));
+  }
+  if (volumeValue) {
+    volumeValue.textContent = `${Math.round(state.volume * 100)}%`;
+  }
+  if (muteAllBtn) {
+    muteAllBtn.textContent = state.muted ? "MUTED" : "UNMUTED";
+    muteAllBtn.setAttribute("aria-pressed", String(state.muted));
+    muteAllBtn.classList.toggle("off", state.muted);
+  }
 }
 
 function updateHealthHud() {
@@ -349,8 +459,7 @@ function damagePlayer(amount = 1) {
   if (player.invulnTimer > 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 1.0;
-  updateHealthHud();
-  playClickSfx();
+  playSfx("hit");
   if (player.hp <= 0) {
     player.lives -= 1;
     if (player.lives > 0) {
@@ -470,7 +579,7 @@ function tryTeleport() {
     }
   }
 
-  playClickSfx();
+  playSfx("teleport");
 }
 
 function rectsOverlap(a, b) {
@@ -689,8 +798,7 @@ function update(dt) {
   if (input.jump && !input.jumpConsumed && player.onGround) {
     player.vy = player.jumpForce;
     player.onGround = false;
-    input.jumpConsumed = true;
-    playClickSfx();
+  playSfx("jump");
   }
   if (!input.jump) {
     input.jumpConsumed = false;
@@ -773,8 +881,7 @@ function update(dt) {
       state.score += 100;
       player.energy = Math.min(player.maxEnergy, player.energy + 20);
       collectEffects.push({ x: s.x + 8, y: s.y, text: "+100", alpha: 1, vy: -35 });
-      updateShardsHud();
-      playClickSfx();
+  playSfx("shard");
     }
   }
   for (let i = collectEffects.length - 1; i >= 0; i--) {
@@ -1067,6 +1174,7 @@ nameForm.addEventListener("submit", (e) => {
   state.playerName = trimmed;
   localStorage.setItem("td_playerName", state.playerName);
   playClickSfx();
+  startBgm();
   updateMenuUI();
   showScreen("menu");
 });
@@ -1084,7 +1192,7 @@ document.getElementById("btn-levels").addEventListener("click", () => {
 
 document.getElementById("btn-settings").addEventListener("click", () => {
   playClickSfx();
-  updateSfxButton();
+  updateAudioUI();
   showScreen("settings");
 });
 
@@ -1123,7 +1231,7 @@ sfxToggleBtn.addEventListener("click", () => {
   state.sfxEnabled = !state.sfxEnabled;
   localStorage.setItem("td_sfx", String(state.sfxEnabled));
   updateSfxButton();
-  playClickSfx();
+  playSfx("click");
 });
 
 // Keyboard controls
@@ -1182,5 +1290,5 @@ canvas.addEventListener("mousedown", (e) => {
 });
 
 // Initialize
-updateSfxButton();
+updateAudioUI();
 showScreen("start");
