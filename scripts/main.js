@@ -11,6 +11,8 @@ const state = {
   unlockedLevel: Number(localStorage.getItem("td_unlockedLevel")) || 1,
   sfxEnabled: localStorage.getItem("td_sfx") !== "false",
   currentLevel: 1,
+  inGame: false,
+  rafId: null,
 };
 
 const screens = {
@@ -53,6 +55,11 @@ function playClickSfx() {
 function showScreen(key) {
   Object.values(screens).forEach((el) => el.classList.remove("active"));
   screens[key].classList.add("active");
+  state.inGame = key === "game";
+  if (!state.inGame && state.rafId) {
+    cancelAnimationFrame(state.rafId);
+    state.rafId = null;
+  }
 }
 
 function updateMenuUI() {
@@ -92,26 +99,61 @@ function startLevel(levelId) {
   hudLevel.textContent = `Level ${lvl.id}: ${lvl.name} (${lvl.difficulty})`;
   hudPlayer.textContent = `Runner: ${state.playerName}`;
   showScreen("game");
-  drawPlaceholderCanvas(lvl);
+  startCanvasLoop(lvl);
 }
 
-function drawPlaceholderCanvas(lvl) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#070b14";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+function startCanvasLoop(lvl) {
+  if (state.rafId) cancelAnimationFrame(state.rafId);
 
-  ctx.fillStyle = "#00e5ff";
-  ctx.font = "bold 28px Segoe UI, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(`Level ${lvl.id}: ${lvl.name}`, canvas.width / 2, canvas.height / 2 - 12);
+  function frame(time) {
+    if (!state.inGame) return;
 
-  ctx.fillStyle = "#8fa3c7";
-  ctx.font = "16px Segoe UI, sans-serif";
-  ctx.fillText(
-    "Gameplay & Teleport Mechanics coming in Phase 3",
-    canvas.width / 2,
-    canvas.height / 2 + 22
-  );
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Cybernetic sky & grid backdrop
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, "#050814");
+    grad.addColorStop(1, "#0e1736");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle grid lines
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 45) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 45) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+
+    // Starter platform
+    ctx.fillStyle = "#162447";
+    ctx.fillRect(60, 400, 780, 24);
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(60, 400, 780, 3);
+
+    // Vex (Player) idle preview
+    const bob = Math.sin(time * 0.005) * 3;
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(140, 364 + bob, 26, 36);
+
+    // Level label
+    ctx.fillStyle = "#e6edf7";
+    ctx.font = "bold 22px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Sector ${lvl.id}: ${lvl.name} — Canvas Connected`, canvas.width / 2, 180);
+
+    state.rafId = requestAnimationFrame(frame);
+  }
+
+  state.rafId = requestAnimationFrame(frame);
 }
 
 nameForm.addEventListener("submit", (e) => {
@@ -153,6 +195,11 @@ document.getElementById("btn-settings-back").addEventListener("click", () => {
 });
 
 document.getElementById("btn-game-menu").addEventListener("click", () => {
+  playClickSfx();
+  showScreen("menu");
+});
+
+document.getElementById("btn-clear-menu").addEventListener("click", () => {
   playClickSfx();
   showScreen("menu");
 });

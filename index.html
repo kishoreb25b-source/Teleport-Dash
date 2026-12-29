@@ -7,6 +7,15 @@
   <link rel="stylesheet" href="styles/style.css" />
 </head>
 <body>
+  <!-- Cybernetic City Background Layer -->
+  <div class="cyber-bg" aria-hidden="true">
+    <div class="cyber-sky"></div>
+    <div class="cyber-sun"></div>
+    <div class="cyber-skyline skyline-back"></div>
+    <div class="cyber-skyline skyline-front"></div>
+    <div class="cyber-grid"></div>
+  </div>
+
   <div id="app">
     <!-- Screen 1: Start / Name Entry -->
     <section id="screen-start" class="screen active">
@@ -26,6 +35,7 @@
         </form>
       </div>
     </section>
+
     <!-- Screen 2: Main Menu -->
     <section id="screen-menu" class="screen">
       <div class="panel">
@@ -60,18 +70,44 @@
       </div>
     </section>
 
-    <!-- Screen 5: Game Canvas Placeholder (Ready for Phase 3) -->
+    <!-- Screen 5: Game Section & Canvas -->
     <section id="screen-game" class="screen">
       <div class="game-hud">
-        <span id="hud-level">Level 1</span>
-        <span id="hud-player">Runner</span>
-        <button id="btn-game-menu" class="btn btn-small">Menu</button>
+        <div class="hud-left">
+          <span id="hud-level" class="hud-badge">Level 1</span>
+          <span id="hud-player" class="hud-text">Runner</span>
+        </div>
+        <div class="hud-center">
+          <span class="hud-label">Blink:</span>
+          <div class="blink-bar">
+            <div id="hud-blink-fill" class="blink-fill"></div>
+          </div>
+          <span id="hud-shards" class="hud-text">Shards: 0/3</span>
+          <span id="hud-timer" class="hud-text">0.0s</span>
+        </div>
+        <div class="hud-right">
+          <button id="btn-game-menu" class="btn btn-small">Menu</button>
+        </div>
       </div>
-      <canvas id="game-canvas" width="900" height="520"></canvas>
+
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="900" height="520"></canvas>
+
+        <!-- Game Overlays (Ready for Gameplay Phases) -->
+        <div id="overlay-clear" class="game-overlay hidden">
+          <div class="overlay-card">
+            <h2>Sector Cleared!</h2>
+            <p id="clear-stats">Time: 0.0s | Shards: 0/3</p>
+            <div class="overlay-actions">
+              <button id="btn-next-level" class="btn btn-primary">Next Level</button>
+              <button id="btn-clear-menu" class="btn">Main Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 
   <script src="scripts/main.js"></script>
 </body>
 </html>
-

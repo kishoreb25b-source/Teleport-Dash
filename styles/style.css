@@ -5,27 +5,120 @@
 }
 
 :root {
-  --bg: #0b0f1a;
-  --panel: #131a2b;
-  --border: #253252;
+  --bg: #050814;
+  --panel: rgba(13, 20, 40, 0.86);
+  --border: #263963;
   --text: #e6edf7;
   --muted: #8fa3c7;
   --accent: #00e5ff;
-  --accent-dark: #0099b8;
-  --locked: #1c2438;
+  --magenta: #ff2e93;
+  --locked: rgba(24, 32, 54, 0.85);
 }
 
 body {
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  background: radial-gradient(circle at top, #131c33 0%, var(--bg) 70%);
+  background: var(--bg);
   color: var(--text);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  position: relative;
 }
 
+/* ===== Cybernetic City Background ===== */
+.cyber-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cyber-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #040612 0%, #0b112b 52%, #1d113a 76%, #090d1f 100%);
+}
+
+.cyber-sun {
+  position: absolute;
+  bottom: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #00e5ff 0%, #ff2e93 75%, transparent 100%);
+  opacity: 0.22;
+  filter: blur(2px);
+}
+
+.cyber-skyline {
+  position: absolute;
+  bottom: 22%;
+  left: 0;
+  width: 100%;
+  background-repeat: repeat-x;
+}
+
+.skyline-back {
+  height: 190px;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(90deg, transparent 0 4%, #0d1633 4% 11%, transparent 11% 14%, #101b3d 14% 24%, transparent 24% 28%, #0d1633 28% 36%, transparent 36% 42%, #111d42 42% 52%, transparent 52% 57%, #0d1633 57% 68%, transparent 68% 72%, #101b3d 72% 83%, transparent 83% 88%, #0d1633 88% 97%, transparent 97%);
+  background-size: 480px 100%;
+  animation: skylineScroll 36s linear infinite;
+}
+
+.skyline-front {
+  height: 135px;
+  background-image:
+    linear-gradient(90deg, #070b1a 0 8%, transparent 8% 12%, #080e22 12% 21%, transparent 21% 25%, #070b1a 25% 35%, transparent 35% 39%, #091026 39% 50%, transparent 50% 54%, #070b1a 54% 64%, transparent 64% 69%, #080e22 69% 80%, transparent 80% 85%, #070b1a 85% 96%, transparent 96%),
+    repeating-linear-gradient(0deg, transparent 0 12px, rgba(0, 229, 255, 0.14) 12px 14px);
+  background-size: 420px 100%, 420px 100%;
+  border-bottom: 2px solid rgba(0, 229, 255, 0.45);
+  animation: skylineScroll 20s linear infinite;
+}
+
+.cyber-grid {
+  position: absolute;
+  bottom: 0;
+  left: -25%;
+  width: 150%;
+  height: 24%;
+  background-image:
+    linear-gradient(90deg, rgba(0, 229, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 46, 147, 0.18) 1px, transparent 1px);
+  background-size: 48px 26px;
+  transform: perspective(360px) rotateX(58deg);
+  transform-origin: top center;
+  animation: gridMove 1.6s linear infinite;
+}
+
+@keyframes skylineScroll {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: -480px;
+  }
+}
+
+@keyframes gridMove {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 26px;
+  }
+}
+
+/* ===== App & Screens ===== */
 #app {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 960px;
   padding: 20px;
@@ -46,13 +139,14 @@ body {
 
 .panel {
   background: var(--panel);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 36px 32px;
   width: 100%;
   max-width: 420px;
   text-align: center;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 30px rgba(0, 229, 255, 0.12), 0 18px 42px rgba(0, 0, 0, 0.6);
 }
 
 .panel-wide {
@@ -60,10 +154,10 @@ body {
 }
 
 .game-title {
-  font-size: 2.2rem;
-  letter-spacing: 1px;
+  font-size: 2.3rem;
+  letter-spacing: 1.5px;
   color: var(--accent);
-  text-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.5);
   margin-bottom: 10px;
 }
 
@@ -95,7 +189,7 @@ body {
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #0d1322;
+  background: rgba(8, 13, 28, 0.9);
   color: var(--text);
   font-size: 1rem;
   outline: none;
@@ -103,6 +197,7 @@ body {
 
 .name-form input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
 }
 
 .menu-buttons {
@@ -115,17 +210,18 @@ body {
   padding: 12px 20px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #1a243d;
+  background: rgba(24, 35, 64, 0.9);
   color: var(--text);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn:hover:not(:disabled) {
-  background: #223052;
+  background: #23335c;
   border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
   transform: translateY(-1px);
 }
 
@@ -159,7 +255,7 @@ body {
   padding: 16px 10px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: #1a243d;
+  background: rgba(24, 35, 64, 0.9);
   color: var(--text);
   cursor: pointer;
   display: flex;
@@ -200,7 +296,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 12px 14px;
-  background: #0d1322;
+  background: rgba(8, 13, 28, 0.9);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -211,25 +307,97 @@ body {
   color: #f3a6b8;
 }
 
+/* ===== Game HUD & Canvas ===== */
 .game-hud {
   width: 100%;
   max-width: 900px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 10px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   background: var(--panel);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
+  font-size: 0.92rem;
   font-weight: 600;
+}
+
+.hud-left,
+.hud-center,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-badge {
+  color: var(--accent);
+}
+
+.hud-label {
+  color: var(--muted);
+}
+
+.blink-bar {
+  width: 90px;
+  height: 10px;
+  background: #0b1122;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.blink-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--magenta));
+}
+
+.canvas-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
 }
 
 #game-canvas {
   width: 100%;
-  max-width: 900px;
   background: #070b14;
   border: 2px solid var(--border);
   border-radius: 10px;
   display: block;
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.14);
+}
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 20, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.game-overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 28px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.overlay-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
 }
