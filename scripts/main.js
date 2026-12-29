@@ -168,8 +168,8 @@ function loadLevelData(levelId) {
       { x: 760, y: 235, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 785, y: 231, w: 40, h: 44 };
-  } else {
-    // Level 4+: Enemy Challenge (Drones + Turrets + Teleportation + Extra Rewards)
+  } else if (levelId === 4) {
+    // Level 4: Enemy Challenge (Drones + Turrets + Teleportation + Extra Rewards)
     PLATFORMS = [
       { x: 0, y: 480, w: 300, h: 40, type: "static" },
       { x: 350, y: 410, w: 180, h: 20, type: "static" },
