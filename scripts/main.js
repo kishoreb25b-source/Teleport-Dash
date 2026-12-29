@@ -143,8 +143,8 @@ function loadLevelData(levelId) {
       { x: 750, y: 240, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 755, y: 236, w: 40, h: 44 };
-  } else {
-    // Level 3+: Precision Challenge (Timed Lasers, Narrow Platforms & Chasm)
+  } else if (levelId === 3) {
+    // Level 3: Precision Challenge (Timed Lasers, Narrow Platforms & Chasm)
     PLATFORMS = [
       { x: 0, y: 480, w: 240, h: 40, type: "static" },
       { x: 290, y: 410, w: 110, h: 18, type: "static" },
@@ -167,6 +167,35 @@ function loadLevelData(levelId) {
       { x: 760, y: 235, w: 16, h: 16, collected: false },
     ];
     PORTAL = { x: 785, y: 231, w: 40, h: 44 };
+  } else {
+    // Level 4+: Enemy Challenge (Drones + Turrets + Teleportation + Extra Rewards)
+    PLATFORMS = [
+      { x: 0, y: 480, w: 300, h: 40, type: "static" },
+      { x: 350, y: 410, w: 180, h: 20, type: "static" },
+      { x: 580, y: 340, w: 140, h: 20, type: "moving", startX: 540, endX: 680, speed: 125, dir: 1, dx: 0 },
+      { x: 180, y: 270, w: 200, h: 20, type: "static" },
+      { x: 690, y: 230, w: 180, h: 20, type: "static" },
+    ];
+    OBSTACLES = [
+      { x: 230, y: 440, w: 32, h: 40, type: "block" },
+      { x: 420, y: 300, w: 10, h: 110, type: "laser", cycle: 2.2, activeDuration: 1.2, timer: 0, active: true },
+      { x: 720, y: 222, w: 48, h: 8, type: "trap" },
+    ];
+    ENEMIES = [
+      { x: 100, y: 454, w: 26, h: 26, type: "drone", startX: 60, endX: 200, speed: 135, dir: 1 },
+      { x: 380, y: 384, w: 26, h: 26, type: "drone", startX: 355, endX: 500, speed: 140, dir: -1 },
+      { x: 200, y: 238, w: 28, h: 32, type: "turret", fireInterval: 1.8, fireTimer: 0.8 },
+      { x: 820, y: 198, w: 28, h: 32, type: "turret", fireInterval: 1.8, fireTimer: 1.5 },
+    ];
+    CHECKPOINTS = [{ x: 430, y: 370, w: 18, h: 40, activated: false }];
+    SHARDS = [
+      { x: 140, y: 440, w: 16, h: 16, collected: false },
+      { x: 280, y: 370, w: 16, h: 16, collected: false },
+      { x: 470, y: 370, w: 16, h: 16, collected: false },
+      { x: 610, y: 295, w: 16, h: 16, collected: false },
+      { x: 775, y: 190, w: 16, h: 16, collected: false },
+    ];
+    PORTAL = { x: 790, y: 186, w: 40, h: 44 };
   }
 }
 
