@@ -18,6 +18,8 @@ const state = {
   score: 0,
   shardsCollected: 0,
   levelCleared: false,
+  paused: false,
+  gameOver: false,
   inGame: false,
   rafId: null,
 };
@@ -82,6 +84,8 @@ const muteAllBtn = document.getElementById("btn-mute-all");
 const hudLevel = document.getElementById("hud-level");
 const hudTimer = document.getElementById("hud-timer");
 const overlayClear = document.getElementById("overlay-clear");
+const overlayPause = document.getElementById("overlay-pause");
+const overlayGameOver = document.getElementById("overlay-gameover");
 const clearStats = document.getElementById("clear-stats");
 const hudPlayer = document.getElementById("hud-player");
 const hudBlinkFill = document.getElementById("hud-blink-fill");
@@ -107,6 +111,7 @@ let SHARDS = [];
 let PORTAL = { x: 755, y: 236, w: 40, h: 44 };
 let BOSS = null;
 let collectEffects = [];
+let particles = [];
 
 function loadLevelData(levelId) {
   if (levelId === 1) {
@@ -435,6 +440,7 @@ function resetPlayer(fullReset = false) {
     SHARDS.forEach((s) => (s.collected = false));
   }
   collectEffects = [];
+  particles = [];
   updateShardsHud();
   player.x = player.spawnX;
   player.y = player.spawnY;
@@ -459,13 +465,15 @@ function damagePlayer(amount = 1) {
   if (player.invulnTimer > 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 1.0;
+  spawnParticles(player.x + player.width / 2, player.y + player.height / 2, "#ff3b5c", 12);
   playSfx("hit");
   if (player.hp <= 0) {
     player.lives -= 1;
     if (player.lives > 0) {
       resetPlayer(false); // Respawn at checkpoint
     } else {
-      resetPlayer(true); // Out of lives: full sector reset
+      state.gameOver = true;
+      if (overlayGameOver) overlayGameOver.classList.remove("hidden");
     }
   }
 }
@@ -474,7 +482,11 @@ function startLevel(levelId) {
   state.currentLevel = levelId;
   state.elapsedTime = 0;
   state.levelCleared = false;
+  state.paused = false;
+  state.gameOver = false;
   if (overlayClear) overlayClear.classList.add("hidden");
+  if (overlayPause) overlayPause.classList.add("hidden");
+  if (overlayGameOver) overlayGameOver.classList.add("hidden");
   const nextBtn = document.getElementById("btn-next-level");
   if (nextBtn) nextBtn.style.display = levelId < LEVELS.length ? "inline-block" : "none";
   loadLevelData(levelId);
@@ -558,8 +570,10 @@ function tryTeleport() {
     alpha: 1,
   };
 
+  spawnParticles(player.x + player.width / 2, player.y + player.height / 2, "#00e5ff", 10);
   player.x = target.x;
   player.y = target.y;
+  spawnParticles(player.x + player.width / 2, player.y + player.height / 2, "#ff2e93", 12);
   player.vy = 0;
   player.energy = Math.max(0, player.energy - player.teleportCost);
   player.teleportTimer = player.teleportCooldown;
@@ -591,6 +605,36 @@ function rectsOverlap(a, b) {
   );
 }
 
+function spawnParticles(x, y, color = "#00e5ff", count = 10) {
+  if (particles.length > 60) particles.splice(0, particles.length - 60);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 40 + Math.random() * 140;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 2 + Math.random() * 3,
+      color,
+      alpha: 1,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.6,
+    });
+  }
+}
+
+function drawParticles() {
+  if (particles.length === 0) return;
+  ctx.save();
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.restore();
+}
 function drawPlatforms() {
   PLATFORMS.forEach((p) => {
     ctx.fillStyle = "#162447";
@@ -1011,6 +1055,15 @@ function update(dt) {
     playClickSfx();
   }
 
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    p.alpha = p.life / p.maxLife;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
   // Animation
   player.animTimer += dt;
   player.bobOffset = player.onGround && player.vx === 0 ? Math.sin(player.animTimer * 4) * 2.5 : 0;
@@ -1139,6 +1192,7 @@ function render(lvl, time) {
   drawBoss();
   drawTeleportPreview();
   drawPlayer();
+  drawParticles();
   if (!BOSS || BOSS.hp <= 0) {
     drawPortal(time);
   }
@@ -1160,7 +1214,7 @@ function startGameLoop(lvl) {
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
 
-    if (!state.levelCleared) {
+    if (!state.levelCleared && !state.paused && !state.gameOver) {
       update(dt);
     }
     render(lvl, time);
@@ -1214,6 +1268,34 @@ document.getElementById("btn-settings-back").addEventListener("click", () => {
   showScreen("menu");
 });
 
+function togglePause() {
+  if (!state.inGame || state.levelCleared || state.gameOver) return;
+  state.paused = !state.paused;
+  if (overlayPause) {
+    overlayPause.classList.toggle("hidden", !state.paused);
+  }
+  playClickSfx();
+}
+
+document.getElementById("btn-pause").addEventListener("click", togglePause);
+document.getElementById("btn-resume").addEventListener("click", togglePause);
+document.getElementById("btn-pause-restart").addEventListener("click", () => {
+  playClickSfx();
+  startLevel(state.currentLevel);
+});
+document.getElementById("btn-pause-menu").addEventListener("click", () => {
+  playClickSfx();
+  showScreen("menu");
+});
+document.getElementById("btn-gameover-retry").addEventListener("click", () => {
+  playClickSfx();
+  startLevel(state.currentLevel);
+});
+document.getElementById("btn-gameover-menu").addEventListener("click", () => {
+  playClickSfx();
+  showScreen("menu");
+});
+
 document.getElementById("btn-restart").addEventListener("click", () => {
   playClickSfx();
   startLevel(state.currentLevel);
@@ -1252,6 +1334,9 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") {
     tryTeleport();
+  }
+  if (e.code === "Escape" || e.code === "KeyP") {
+    togglePause();
   }
 });
 

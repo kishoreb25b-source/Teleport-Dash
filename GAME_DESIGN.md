@@ -121,3 +121,6 @@ Complete all **5 sectors** by reaching each level's **Exit Portal** and restorin
 - **Phase 22:** Build Level 5 (Master Teleport: all mechanics combined + Final Boss *Chrono Core Guardian* + Victory Sequence). ✅
 - **Phase 24:** Add Web Audio API background music, distinct SFX (jump, teleport, shard, hit, click), volume slider, and master mute control. ✅
 - **Phase 25:** Polish in-game HUD (color-coded Health, Score, low-energy warning bar, and quick Restart button). ✅
+- **Phase 26:** Implement Pause/Resume (`Pause` button + `Esc`/`P`), Game Over overlay, and clean game state transitions. ✅
+- **Phase 27:** Add particle burst system (teleport, shard pickup, hit), neon glow, and smooth screen fade transitions. ✅
+- **Phase 28:** Optimize Canvas 2D rendering (batch particle draw, remove per-particle shadowBlur, cap particles) and GPU-accelerate CSS animations. ✅

@@ -72,6 +72,7 @@ body::after {
     linear-gradient(90deg, transparent 0 4%, #0d1633 4% 11%, transparent 11% 14%, #101b3d 14% 24%, transparent 24% 28%, #0d1633 28% 36%, transparent 36% 42%, #111d42 42% 52%, transparent 52% 57%, #0d1633 57% 68%, transparent 68% 72%, #101b3d 72% 83%, transparent 83% 88%, #0d1633 88% 97%, transparent 97%);
   background-size: 480px 100%;
   animation: skylineScroll 36s linear infinite;
+  will-change: background-position;
 }
 
 .skyline-front {
@@ -137,6 +138,18 @@ body::after {
 
 .screen.active {
   display: flex;
+  animation: screenFadeIn 0.25s ease-out;
+}
+
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .panel {

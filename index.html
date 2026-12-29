@@ -110,6 +110,7 @@
           <span id="hud-timer" class="hud-text">0.0s</span>
         </div>
         <div class="hud-right">
+          <button id="btn-pause" class="btn btn-small">Pause</button>
           <button id="btn-restart" class="btn btn-small">Restart</button>
           <button id="btn-game-menu" class="btn btn-small">Menu</button>
         </div>
@@ -118,7 +119,31 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="900" height="520"></canvas>
 
-        <!-- Game Overlays (Ready for Gameplay Phases) -->
+        <!-- Pause Overlay -->
+        <div id="overlay-pause" class="game-overlay hidden">
+          <div class="overlay-card">
+            <h2>Game Paused</h2>
+            <div class="overlay-actions">
+              <button id="btn-resume" class="btn btn-primary">Resume</button>
+              <button id="btn-pause-restart" class="btn">Restart</button>
+              <button id="btn-pause-menu" class="btn">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overlay-gameover" class="game-overlay hidden">
+          <div class="overlay-card">
+            <h2>Game Over</h2>
+            <p>You ran out of lives!</p>
+            <div class="overlay-actions">
+              <button id="btn-gameover-retry" class="btn btn-primary">Retry Level</button>
+              <button id="btn-gameover-menu" class="btn">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Clear / Victory Overlay -->
         <div id="overlay-clear" class="game-overlay hidden">
           <div class="overlay-card">
             <h2>Sector Cleared!</h2>
