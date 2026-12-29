@@ -337,7 +337,7 @@ function startBgm() {
     const gain = audioCtx.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(notes[bgmStep % notes.length], now);
-    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
     osc.connect(gain);
     gain.connect(masterGain);
@@ -1295,6 +1295,18 @@ canvas.addEventListener("mousedown", (e) => {
   if (e.button === 0) {
     tryTeleport();
   }
+});
+
+// Unlock Web Audio on first user interaction
+["pointerdown", "keydown"].forEach((evt) => {
+  window.addEventListener(
+    evt,
+    () => {
+      ensureAudio();
+      if (state.musicEnabled && !bgmTimer) startBgm();
+    },
+    { once: true }
+  );
 });
 
 // Initialize
