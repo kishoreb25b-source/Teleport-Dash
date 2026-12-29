@@ -1,0 +1,235 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #0b0f1a;
+  --panel: #131a2b;
+  --border: #253252;
+  --text: #e6edf7;
+  --muted: #8fa3c7;
+  --accent: #00e5ff;
+  --accent-dark: #0099b8;
+  --locked: #1c2438;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: radial-gradient(circle at top, #131c33 0%, var(--bg) 70%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 960px;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 36px 32px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.panel-wide {
+  max-width: 640px;
+}
+
+.game-title {
+  font-size: 2.2rem;
+  letter-spacing: 1px;
+  color: var(--accent);
+  text-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+  margin-bottom: 10px;
+}
+
+.subtitle,
+.player-greeting {
+  color: var(--muted);
+  margin-bottom: 24px;
+  font-size: 1rem;
+}
+
+.player-greeting span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.section-title {
+  font-size: 1.5rem;
+  margin-bottom: 22px;
+  color: var(--text);
+}
+
+.name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.name-form input {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #0d1322;
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+}
+
+.name-form input:focus {
+  border-color: var(--accent);
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn {
+  padding: 12px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #1a243d;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #223052;
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #061018;
+  border-color: var(--accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #33ebff;
+}
+
+.btn-secondary {
+  margin-top: 20px;
+  width: 100%;
+}
+
+.btn-small {
+  padding: 6px 14px;
+  font-size: 0.9rem;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+
+.level-card {
+  padding: 16px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #1a243d;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.level-card:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.level-card:disabled {
+  background: var(--locked);
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.level-num {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.level-diff {
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.level-card:disabled .level-diff {
+  color: var(--muted);
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: #0d1322;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.btn-toggle.off {
+  background: #2b1d28;
+  border-color: #6b3348;
+  color: #f3a6b8;
+}
+
+.game-hud {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+#game-canvas {
+  width: 100%;
+  max-width: 900px;
+  background: #070b14;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  display: block;
+}
